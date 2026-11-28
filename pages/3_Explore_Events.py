@@ -5,13 +5,14 @@ os.environ['FAISS_OPT_LEVEL'] = ''  # do this BEFORE importing any faiss library
 
 import streamlit as st
 import configparser
+import random
 import pymongo
 from rapidfuzz import fuzz
 from pathlib import Path
 
 from classes.visualiser import ConferenceVisualiser
 from classes.conference import Conference
-from classes.storage import ConferenceStorage
+from classes.storage import ConferenceStorage, normalize_event_title
 
 # Ensure configuration is loaded
 if 'config' not in st.session_state:
@@ -27,7 +28,7 @@ def check_page_change(page_name):
     elif st.session_state['current_page'] != page_name:
         st.session_state['current_page'] = page_name
         keys_to_clear = [
-            'selected_event_id', 'selected_organiser_key',
+            'selected_event_id', 'selected_series', 'selected_organiser_key',
             'search_mode', 'search_term',
             'org_search_mode', 'org_search_term',
             'selected_openalex_author', 'openalex_search_query'
@@ -74,18 +75,82 @@ except Exception as e:
     vis.render_footer()
     st.stop()
 
-# ----------------- EVENT DETAILS VIEW -----------------
+@st.cache_data(ttl=60)
+def get_all_series(mongo_uri, database_name):
+    agg_client = pymongo.MongoClient(mongo_uri)
+    agg_db = agg_client[database_name]
+    docs = list(agg_db["events"].find({}, {
+        "_id": 1,
+        "index": 1,
+        "created_at": 1,
+        "processed.event_name": 1,
+        "processed.event_acronym": 1,
+        "processed.conference_series": 1,
+        "processed.year": 1,
+        "processed.location": 1,
+    }))
+
+    series_map = {}
+    for d in docs:
+        proc = d.get("processed", {})
+        raw_series = str(proc.get("conference_series") or "").strip()
+        if not raw_series:
+            continue
+        norm_key = normalize_event_title(raw_series) or raw_series.lower()
+        idx = d.get("index") or d.get("_id")
+        ev_info = {
+            "index": idx,
+            "event_name": str(proc.get("event_name") or "Unknown Event").strip(),
+            "event_acronym": str(proc.get("event_acronym") or "").strip(),
+            "conference_series": raw_series,
+            "year": str(proc.get("year") or "").strip(),
+            "location": str(proc.get("location") or "").strip(),
+            "created_at": str(d.get("created_at") or ""),
+        }
+        if norm_key not in series_map:
+            series_map[norm_key] = {
+                "norm_key": norm_key,
+                "series_name": raw_series,
+                "events": [ev_info],
+                "latest_created": ev_info["created_at"],
+                "latest_index": idx if isinstance(idx, int) else 0,
+            }
+        else:
+            entry = series_map[norm_key]
+            entry["events"].append(ev_info)
+            if ev_info["created_at"] > entry["latest_created"]:
+                entry["latest_created"] = ev_info["created_at"]
+            if isinstance(idx, int) and idx > entry["latest_index"]:
+                entry["latest_index"] = idx
+
+    series_list = []
+    for entry in series_map.values():
+        entry["events"].sort(key=lambda e: (e["year"], e["index"]), reverse=True)
+        years = sorted({e["year"] for e in entry["events"] if e["year"]})
+        entry["years"] = years
+        series_list.append(entry)
+    return series_list
+
+
+# Support direct deep-linking to a conference series via query parameter (e.g. ?series=European+Semantic+Web+Conference)
+param_series = st.query_params.get("series", "")
+if param_series and 'selected_series' not in st.session_state and 'selected_event_id' not in st.session_state:
+    st.session_state['selected_series'] = param_series
+
+
+# ----------------- LEVEL 1: EVENT DETAILS VIEW -----------------
 if 'selected_event_id' in st.session_state:
     selected_id = st.session_state['selected_event_id']
     event_doc = db["events"].find_one({"_id": selected_id})
+    back_label = "← Back to conference series" if 'selected_series' in st.session_state else "← Back to search results"
 
     if not event_doc:
         st.error(f"Event with ID {selected_id} not found in the database.")
-        if st.button("← Back to search results"):
+        if st.button(back_label):
             del st.session_state['selected_event_id']
             st.rerun()
     else:
-        if st.button("← Back to search results", type="secondary"):
+        if st.button(back_label, type="secondary"):
             del st.session_state['selected_event_id']
             st.rerun()
 
@@ -128,11 +193,61 @@ if 'selected_event_id' in st.session_state:
                 all_filenames=filenames if isinstance(filenames, list) else None
             )
 
-# ------------------ LIST & SEARCH VIEW ------------------
+# ----------------- LEVEL 2: CONFERENCE SERIES VIEW -----------------
+elif 'selected_series' in st.session_state:
+    selected_series_query = str(st.session_state['selected_series']).strip()
+    all_series = get_all_series(uri, db_name)
+    norm_q = normalize_event_title(selected_series_query) or selected_series_query.lower()
+
+    series_obj = next(
+        (s for s in all_series if s["norm_key"] == norm_q or s["series_name"].lower() == selected_series_query.lower()),
+        None
+    )
+
+    if st.button("← Back to search results", type="secondary"):
+        del st.session_state['selected_series']
+        if "series" in st.query_params:
+            del st.query_params["series"]
+        st.rerun()
+
+    st.divider()
+    if not series_obj:
+        st.title(f"📚 {selected_series_query}")
+        st.info("No events found in the database for this conference series.")
+    else:
+        st.title(f"📚 {series_obj['series_name']}")
+        editions = series_obj["events"]
+        years = series_obj["years"]
+        year_span = f" ({years[0]} – {years[-1]})" if len(years) > 1 else (f" ({years[0]})" if years else "")
+        ed_label = "edition" if len(editions) == 1 else "editions"
+        st.markdown(f"Found **{len(editions)}** {ed_label} in this conference series{year_span}:")
+        st.write("")
+
+        for ev in editions:
+            idx = ev["index"]
+            name = ev["event_name"]
+            year = ev["year"]
+            loc = ev["location"]
+            with st.container(border=True):
+                info_col, btn_col = st.columns([5, 1], vertical_alignment="center")
+                with info_col:
+                    st.markdown(f"#### {name}")
+                    meta_parts = [f"**ID / Index**: {idx}"]
+                    if year:
+                        meta_parts.append(f"**Year**: {year}")
+                    if loc:
+                        meta_parts.append(f"📍 {loc}")
+                    st.markdown(" | ".join(meta_parts))
+                with btn_col:
+                    if st.button("View Event", key=f"series_view_ev_{idx}", type="primary", width="stretch"):
+                        st.session_state['selected_event_id'] = idx
+                        st.rerun()
+
+# ------------------ LEVEL 3: LIST & SEARCH VIEW ------------------
 else:
     st.markdown("<div id='top' style='height: 40px;'></div>", unsafe_allow_html=True)
     st.title("Explore Events in COCI")
-    st.markdown("Search for processed calls for papers by keyword, acronym, or series, click **Show recently added** for the latest events, or **I'm feeling lucky** to discover random events.")
+    st.markdown("Browse by **Conference Events** or **Conference Series** — search by keyword, click **Show recently added**, or **I'm feeling lucky**.")
 
     # Style "Show recently added" button in COCI Explore Events teal (#1e6b60)
     st.markdown(
@@ -156,7 +271,22 @@ else:
     # Centered Search controls
     col1, col2, col3 = st.columns([1, 3, 1])
     with col2:
-        search_query = st.text_input("Search events", placeholder="e.g. Semantic Web ...", label_visibility="collapsed")
+        explore_scope = st.radio(
+            "Browse by",
+            options=["Conference Events", "Conference Series"],
+            horizontal=True,
+            key="explore_scope_radio",
+            label_visibility="collapsed"
+        )
+
+        # Reset active search mode when switching between Events and Series
+        if st.session_state.get("last_explore_scope") != explore_scope:
+            st.session_state["last_explore_scope"] = explore_scope
+            st.session_state["search_mode"] = None
+            st.session_state["search_term"] = ""
+
+        placeholder_txt = "e.g. Semantic Web ..." if explore_scope == "Conference Events" else "e.g. European Semantic Web Conference ..."
+        search_query = st.text_input("Search events", placeholder=placeholder_txt, label_visibility="collapsed")
 
         btn_col1, btn_col2, btn_col3 = st.columns([1, 1, 1])
         with btn_col1:
@@ -181,173 +311,223 @@ else:
     elif lucky_clicked:
         st.session_state['search_mode'] = 'lucky'
         st.session_state['search_term'] = ''
-        # Sample 10 random events on each fresh click
-        st.session_state['lucky_results'] = list(db["events_index"].aggregate([{"$sample": {"size": 10}}]))
+        if explore_scope == "Conference Events":
+            st.session_state['lucky_results'] = list(db["events_index"].aggregate([{"$sample": {"size": 10}}]))
+        else:
+            all_s = get_all_series(uri, db_name)
+            st.session_state['lucky_series_results'] = random.sample(all_s, min(10, len(all_s)))
 
     mode = st.session_state.get('search_mode')
     results = []
 
-    if mode == 'recent':
-        recent_docs = list(db["events"].find({}, {
-            "_id": 1,
-            "index": 1,
-            "processed.event_name": 1,
-            "processed.conference_series": 1,
-            "processed.year": 1,
-            "created_at": 1,
-            "processed_at": 1
-        }).sort([("created_at", -1), ("index", -1)]).limit(10))
-        results = [
-            {
-                "index": d.get("index") or d.get("_id"),
-                "event_name": d.get("processed", {}).get("event_name", "Unknown Event"),
-                "conference_series": d.get("processed", {}).get("conference_series", ""),
-                "year": d.get("processed", {}).get("year", ""),
-            }
-            for d in recent_docs
-        ]
-        st.subheader("Most recently added events")
-    elif mode == 'lucky':
-        results = st.session_state.get('lucky_results') or list(db["events_index"].aggregate([{"$sample": {"size": 10}}]))
-        st.subheader("Random events from the database")
-    elif mode == 'search':
-        query = st.session_state.get('search_term', '').strip()
-        if not query:
-            st.warning("Please enter a query in the search box first.")
-        else:
-            # Load event records to search by topics in addition to name and series
-            all_events = list(db["events"].find({}, {
+    if explore_scope == "Conference Series":
+        all_series = get_all_series(uri, db_name)
+        series_results = []
+
+        if mode == 'recent':
+            series_results = sorted(all_series, key=lambda s: (s["latest_created"], s["latest_index"]), reverse=True)[:10]
+            st.subheader("Most recently added conference series")
+        elif mode == 'lucky':
+            series_results = st.session_state.get('lucky_series_results') or random.sample(all_series, min(10, len(all_series)))
+            st.subheader("Random conference series from the database")
+        elif mode == 'search':
+            query = st.session_state.get('search_term', '').strip()
+            if not query:
+                st.warning("Please enter a query in the search box first.")
+            else:
+                matched_series = []
+                for s in all_series:
+                    score = fuzz.WRatio(query.lower(), s["series_name"].lower())
+                    if score >= 60:
+                        matched_series.append({**s, "similarity": score})
+                matched_series.sort(key=lambda x: (x.get("similarity", 0), len(x.get("events", []))), reverse=True)
+                series_results = matched_series
+                st.subheader(f"Conference series matching '{query}' ({len(series_results)} matches)")
+
+        if mode in ('recent', 'lucky') or (mode == 'search' and st.session_state.get('search_term', '').strip()):
+            if not series_results:
+                st.info("No matching conference series found in the database.")
+            else:
+                for s in series_results:
+                    s_name = s["series_name"]
+                    s_key = s["norm_key"]
+                    n_editions = len(s["events"])
+                    ed_lbl = "event" if n_editions == 1 else "events"
+                    years = s.get("years", [])
+                    year_span = f"{years[0]} – {years[-1]}" if len(years) > 1 else (years[0] if years else "—")
+                    sim_badge = f" :blue-badge[Match score: {s['similarity']:.1f}%]" if "similarity" in s else ""
+
+                    with st.container(border=True):
+                        info_col, btn_col = st.columns([5, 1], vertical_alignment="center")
+                        with info_col:
+                            st.markdown(f"#### 📚 {s_name}{sim_badge}")
+                            st.markdown(f"**Events in database**: {n_editions} {ed_lbl} | **Years**: {year_span}")
+                        with btn_col:
+                            if st.button("View Series", key=f"view_series_btn_{s_key}", type="primary", width="stretch"):
+                                st.session_state['selected_series'] = s_name
+                                st.rerun()
+    else:
+        if mode == 'recent':
+            recent_docs = list(db["events"].find({}, {
                 "_id": 1,
                 "index": 1,
                 "processed.event_name": 1,
-                "processed.event_acronym": 1,
                 "processed.conference_series": 1,
                 "processed.year": 1,
-                "processed.topics": 1
-            }))
-            matched = []
+                "created_at": 1,
+                "processed_at": 1
+            }).sort([("created_at", -1), ("index", -1)]).limit(10))
+            results = [
+                {
+                    "index": d.get("index") or d.get("_id"),
+                    "event_name": d.get("processed", {}).get("event_name", "Unknown Event"),
+                    "conference_series": d.get("processed", {}).get("conference_series", ""),
+                    "year": d.get("processed", {}).get("year", ""),
+                }
+                for d in recent_docs
+            ]
+            st.subheader("Most recently added events")
+        elif mode == 'lucky':
+            results = st.session_state.get('lucky_results') or list(db["events_index"].aggregate([{"$sample": {"size": 10}}]))
+            st.subheader("Random events from the database")
+        elif mode == 'search':
+            query = st.session_state.get('search_term', '').strip()
+            if not query:
+                st.warning("Please enter a query in the search box first.")
+            else:
+                # Load event records to search by topics in addition to name and series
+                all_events = list(db["events"].find({}, {
+                    "_id": 1,
+                    "index": 1,
+                    "processed.event_name": 1,
+                    "processed.event_acronym": 1,
+                    "processed.conference_series": 1,
+                    "processed.year": 1,
+                    "processed.topics": 1
+                }))
+                matched = []
 
-            for doc in all_events:
-                processed = doc.get("processed", {})
-                name = processed.get("event_name", "")
-                acronym = processed.get("event_acronym", "")
-                series = processed.get("conference_series", "")
-                year = processed.get("year", "")
-                topics = processed.get("topics", [])
-                idx = doc.get("index") or doc.get("_id")
+                for doc in all_events:
+                    processed = doc.get("processed", {})
+                    name = processed.get("event_name", "")
+                    acronym = processed.get("event_acronym", "")
+                    series = processed.get("conference_series", "")
+                    year = processed.get("year", "")
+                    topics = processed.get("topics", [])
+                    idx = doc.get("index") or doc.get("_id")
 
-                # Check fuzzy similarities
-                name_score = fuzz.WRatio(query.lower(), name.lower())
-                acronym_score = fuzz.WRatio(query.lower(), acronym.lower())
-                series_score = fuzz.WRatio(query.lower(), series.lower())
+                    # Check fuzzy similarities
+                    name_score = fuzz.WRatio(query.lower(), name.lower())
+                    acronym_score = fuzz.WRatio(query.lower(), acronym.lower())
+                    series_score = fuzz.WRatio(query.lower(), series.lower())
 
-                # Check topics similarities
-                topic_score = 0
-                best_topic = ""
-                for t in topics:
-                    t_score = fuzz.WRatio(query.lower(), t.lower())
-                    if t_score > topic_score:
-                        topic_score = t_score
-                        best_topic = t
+                    # Check topics similarities
+                    topic_score = 0
+                    best_topic = ""
+                    for t in topics:
+                        t_score = fuzz.WRatio(query.lower(), t.lower())
+                        if t_score > topic_score:
+                            topic_score = t_score
+                            best_topic = t
 
-                max_score = max(name_score, acronym_score, series_score, topic_score)
+                    max_score = max(name_score, acronym_score, series_score, topic_score)
 
-                if max_score >= 60:  # Relevancy threshold (stricter 60% match score)
-                    match_reason = ""
-                    if max_score == topic_score and topic_score > 70:
-                        match_reason = f"Matched topic: *'{best_topic}'*"
+                    if max_score >= 60:  # Relevancy threshold (stricter 60% match score)
+                        match_reason = ""
+                        if max_score == topic_score and topic_score > 70:
+                            match_reason = f"Matched topic: *'{best_topic}'*"
 
-                    matched.append({
-                        "index": idx,
-                        "event_name": name,
-                        "event_acronym": acronym,
-                        "conference_series": series,
-                        "year": year,
-                        "similarity": max_score,
-                        "match_reason": match_reason
-                    })
+                        matched.append({
+                            "index": idx,
+                            "event_name": name,
+                            "event_acronym": acronym,
+                            "conference_series": series,
+                            "year": year,
+                            "similarity": max_score,
+                            "match_reason": match_reason
+                        })
 
-            # Sort by similarity score descending, and then by Index ID descending
-            matched.sort(key=lambda x: (x.get("similarity", 0), x.get("index", 0)), reverse=True)
-            results = matched
+                # Sort by similarity score descending, and then by Index ID descending
+                matched.sort(key=lambda x: (x.get("similarity", 0), x.get("index", 0)), reverse=True)
+                results = matched
 
-            res_head_col, add_btn_col = st.columns([5, 4], vertical_alignment="bottom")
-            with res_head_col:
-                st.subheader(f"Search results for '{query}' ({len(results)} matches)")
-            with add_btn_col:
-                st.markdown(
-                    """
-                    <div style="display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-bottom: 8px;">
-                      <span style="color: #666; font-size: 14px;">Did not find the event of your interest?</span>
-                      <a href="Add_Events" target="_self" style="
-                        background-color: #183642;
-                        color: #ffffff !important;
-                        padding: 6px 14px;
-                        border-radius: 6px;
-                        text-decoration: none;
-                        font-weight: 500;
-                        font-size: 13.5px;
-                        display: inline-block;
-                        white-space: nowrap;
-                      ">
-                        <span style="color: #ffffff; font-weight: bold; margin-right: 4px;">+</span><span style="color: #ffffff;">Add Event</span>
-                      </a>
-                    </div>
-                    """,
-                    unsafe_allow_html=True
-                )
+                res_head_col, add_btn_col = st.columns([5, 4], vertical_alignment="bottom")
+                with res_head_col:
+                    st.subheader(f"Search results for '{query}' ({len(results)} matches)")
+                with add_btn_col:
+                    st.markdown(
+                        """
+                        <div style="display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-bottom: 8px;">
+                          <span style="color: #666; font-size: 14px;">Did not find the event of your interest?</span>
+                          <a href="Add_Events" target="_self" style="
+                            background-color: #183642;
+                            color: #ffffff !important;
+                            padding: 6px 14px;
+                            border-radius: 6px;
+                            text-decoration: none;
+                            font-weight: 500;
+                            font-size: 13.5px;
+                            display: inline-block;
+                            white-space: nowrap;
+                          ">
+                            <span style="color: #ffffff; font-weight: bold; margin-right: 4px;">+</span><span style="color: #ffffff;">Add Event</span>
+                          </a>
+                        </div>
+                        """,
+                        unsafe_allow_html=True
+                    )
 
-    # Display list of events
-    if mode in ('recent', 'lucky') or (mode == 'search' and st.session_state.get('search_term', '').strip()):
-        if not results:
-            with st.container(border=True):
-                st.info("No matching events found in the database.")
-                st.markdown(
-                    """
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
-                      <span style="color: #555; font-size: 14.5px;">Did not find the event of your interest?</span>
-                      <a href="Add_Events" target="_self" style="
-                        background-color: #183642;
-                        color: #ffffff !important;
-                        padding: 6px 16px;
-                        border-radius: 6px;
-                        text-decoration: none;
-                        font-weight: 500;
-                        font-size: 14px;
-                        display: inline-block;
-                      ">
-                        <span style="color: #ffffff; font-weight: bold; margin-right: 4px;">+</span><span style="color: #ffffff;">Add Event</span>
-                      </a>
-                    </div>
-                    """,
-                    unsafe_allow_html=True
-                )
-        else:
-            for doc in results:
-                idx = doc["index"]
-                name = doc.get("event_name", "Unknown Event")
-                year = doc.get("year", "")
-                series = doc.get("conference_series", "")
-                match_reason = doc.get("match_reason", "")
-
-                similarity_badge = ""
-                if "similarity" in doc:
-                    similarity_badge = f" :blue-badge[Match score: {doc['similarity']:.1f}%]"
-
+        # Display list of events
+        if mode in ('recent', 'lucky') or (mode == 'search' and st.session_state.get('search_term', '').strip()):
+            if not results:
                 with st.container(border=True):
-                    info_col, btn_col = st.columns([5, 1], vertical_alignment="center")
-                    with info_col:
-                        st.markdown(f"#### {name}{similarity_badge}")
-                        if series and series != name:
-                            st.markdown(f"**Series**: {series}")
-                        if match_reason:
-                            st.markdown(f"💡 {match_reason}")
-                        year_str = f" | **Year**: {year}" if year else ""
-                        st.markdown(f"**ID / Index**: {idx}{year_str}")
-                    with btn_col:
-                        if st.button("View Event", key=f"view_btn_{idx}", type="primary", width="stretch"):
-                            st.session_state['selected_event_id'] = idx
-                            st.rerun()
+                    st.info("No matching events found in the database.")
+                    st.markdown(
+                        """
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
+                          <span style="color: #555; font-size: 14.5px;">Did not find the event of your interest?</span>
+                          <a href="Add_Events" target="_self" style="
+                            background-color: #183642;
+                            color: #ffffff !important;
+                            padding: 6px 16px;
+                            border-radius: 6px;
+                            text-decoration: none;
+                            font-weight: 500;
+                            font-size: 14px;
+                            display: inline-block;
+                          ">
+                            <span style="color: #ffffff; font-weight: bold; margin-right: 4px;">+</span><span style="color: #ffffff;">Add Event</span>
+                          </a>
+                        </div>
+                        """,
+                        unsafe_allow_html=True
+                    )
+            else:
+                for doc in results:
+                    idx = doc["index"]
+                    name = doc.get("event_name", "Unknown Event")
+                    year = doc.get("year", "")
+                    series = doc.get("conference_series", "")
+                    match_reason = doc.get("match_reason", "")
+
+                    similarity_badge = ""
+                    if "similarity" in doc:
+                        similarity_badge = f" :blue-badge[Match score: {doc['similarity']:.1f}%]"
+
+                    with st.container(border=True):
+                        info_col, btn_col = st.columns([5, 1], vertical_alignment="center")
+                        with info_col:
+                            st.markdown(f"#### {name}{similarity_badge}")
+                            if series and series != name:
+                                st.markdown(f"**Series**: {series}")
+                            if match_reason:
+                                st.markdown(f"💡 {match_reason}")
+                            year_str = f" | **Year**: {year}" if year else ""
+                            st.markdown(f"**ID / Index**: {idx}{year_str}")
+                        with btn_col:
+                            if st.button("View Event", key=f"view_btn_{idx}", type="primary", width="stretch"):
+                                st.session_state['selected_event_id'] = idx
+                                st.rerun()
 
     # Anchor to scroll up
     st.markdown(

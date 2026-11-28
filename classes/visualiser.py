@@ -192,9 +192,11 @@ class ConferenceVisualiser(CoreVisualiser):
         
         description = ""
         if len(conf.series) > 0:
-            description += conf.series
+            import urllib.parse
+            encoded_series = urllib.parse.quote(conf.series.strip(), safe="")
+            description += f"<a href='Explore_Events?series={encoded_series}' target='_self' style='color: #183642; text-decoration: underline;'>{html.escape(conf.series)}</a>"
         if len(conf.acronym) > 0:
-            description += f" ({conf.acronym})"
+            description += f" ({html.escape(conf.acronym)})"
         if len(conf.colocated) > 0:
             description += f"<br> co-located with {conf.colocated}"
         if len(conf.location) > 0:
