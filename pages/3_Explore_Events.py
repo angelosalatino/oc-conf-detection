@@ -112,6 +112,7 @@ def get_all_series(mongo_uri, database_name):
                 "norm_key": norm_key,
                 "series_name": raw_series,
                 "events": [ev_info],
+                "acronyms": set(),
                 "latest_created": ev_info["created_at"],
                 "latest_index": idx if isinstance(idx, int) else 0,
             }
@@ -123,11 +124,16 @@ def get_all_series(mongo_uri, database_name):
             if isinstance(idx, int) and idx > entry["latest_index"]:
                 entry["latest_index"] = idx
 
+        acr = normalize_event_title(ev_info["event_acronym"])
+        if acr:
+            series_map[norm_key]["acronyms"].add(acr)
+
     series_list = []
     for entry in series_map.values():
         entry["events"].sort(key=lambda e: (e["year"], e["index"]), reverse=True)
         years = sorted({e["year"] for e in entry["events"] if e["year"]})
         entry["years"] = years
+        entry["acronyms"] = sorted(entry["acronyms"])
         series_list.append(entry)
     return series_list
 
@@ -203,6 +209,12 @@ elif 'selected_series' in st.session_state:
         (s for s in all_series if s["norm_key"] == norm_q or s["series_name"].lower() == selected_series_query.lower()),
         None
     )
+    if not series_obj and norm_q:
+        # Fallback for co-located links that use an acronym (e.g. "ESWC 2025" -> "eswc")
+        series_obj = next(
+            (s for s in all_series if norm_q in s.get("acronyms", [])),
+            None
+        )
 
     if st.button("← Back to search results", type="secondary"):
         del st.session_state['selected_series']
