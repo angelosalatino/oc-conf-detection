@@ -26,7 +26,8 @@ By combining modern Large Language Models (LLMs), semantic vector similarity (FA
     - [Research Integrity Auditing (RetractionWatch \& PubPeer)](#research-integrity-auditing-retractionwatch--pubpeer)
   - [Storage Engines and Schema](#storage-engines-and-schema)
     - [Dual/Hybrid Storage Architecture](#dualhybrid-storage-architecture)
-    - [Intelligent Metadata Merging Logic](#intelligent-metadata-merging-logic)
+    - [Canonical Disambiguation \& Track-Aware Merging](#canonical-disambiguation--track-aware-merging)
+  - [Guidelines for Preparing Call for Papers](#guidelines-for-preparing-call-for-papers)
   - [Organiser Matching Process](#organiser-matching-process)
   - [Application Portal Modules](#application-portal-modules)
   - [Database Management CLI Utilities](#database-management-cli-utilities)
@@ -117,12 +118,32 @@ Configured via `config.ini` (`type = file | mongodb | both`):
   2. **`events_index`**: High-speed index tracking `index`, `event_name`, `conference_series`, and `year` with compound unique constraints.
 - **Hybrid Storage**: Concurrently writes to both local JSON files and MongoDB.
 
-### Intelligent Metadata Merging Logic
-When a Call for Papers for an already existing conference and year is processed:
-- **Parallel CFP History**: The new file stem is added to `filenames` and the raw text is appended to `cfps`, preserving provenance across multiple call updates or track cycles.
-- **Committee Deduplication**: Organisers are matched by ORCID, OpenAlex page, or normalized name. Existing records are enriched with missing fields and verified statuses are preserved.
-- **Topic Consolidation**: Merges topic keyword lists and retains the higher similarity score for mapped semantic OpenAlex topics.
-- **Registry Links**: Merges external links without overwriting existing mappings.
+### Canonical Disambiguation & Track-Aware Merging
+When processing a Call for Papers for an event and year that already exists in MongoDB (e.g., complementary tracks such as Research, Resources, In-Use, Workshops, and Ph.D. Symposium):
+- **Canonical Event Matching (Same Year)**: Normalizes `event_name` and `conference_series` by stripping edition ordinals (`24th`), 4-digit years, parenthetical acronyms (`(ESWC)`), and punctuation — avoiding brittle acronym collisions (e.g. *ISWC* Wearable Computers vs. Semantic Web). A workshop/co-location guard ensures co-located workshops are never merged into a main conference, while online/virtual/TBA locations are treated as neutral.
+  - **Tier 1 (Exact Canonical or Existing Filename Match)**: Auto-merges directly into the parent event and reloads the full merged record.
+  - **Tier 2 (80%–99% Fuzzy Match)**: Pauses in **Add Events** to show candidate event(s) with match score and location status, letting you choose **🔗 Merge into this** or **➕ Save as a new event**.
+- **All CFPs Preserved & Displayed**: Distinct CFP texts are always preserved and appended to the parallel `filenames` and `cfps` arrays (identical CFP texts update in place without duplicating). The **Read Call for Papers** tab displays every merged CFP in labeled collapsible sections, and **🔄 Rerun Process** (Force mode) offers a **Multi-CFP Strategy** (*Process each CFP separately & merge* vs. *Combine all CFPs into one call*).
+- **Track-Aware Committee Merging**: Organisers are matched by ORCID, OpenAlex page, or normalized name. Existing records are enriched with missing attributes, `verified` status is preserved, generic tracks (`main`, `Other`) are upgraded when specific tracks arrive, and distinct track roles are combined (`Research Track Chair; Workshop Chair`). After merging, `OpenAlexWrapper.populate_missing_h_indices()` batch-fetches live `h-index` values for all mapped organisers in a single OpenAlex request (without persisting `h-index` to MongoDB).
+- **Topic & Registry Consolidation**: Merges topic keyword lists (case-insensitive deduplication), retains the higher similarity score for mapped semantic OpenAlex topics, and merges external DBLP, AIDA, and ConfIDent metadata.
+
+---
+
+## Guidelines for Preparing Call for Papers
+
+To maximise extraction accuracy and ensure complementary track CFPs automatically merge into the same event, format each `.txt` file as follows:
+
+1. **Put the conference series/name, dates (including year), and location at the very top** of every file — even for track-specific calls (e.g., Ph.D. Symposium, Posters & Demos, Resources Track):
+   ```text
+   24th European Semantic Web Conference (ESWC)
+   May 23-27, 2027 | Limassol, Cyprus
+
+   Call for Papers: Research Track
+   ```
+   Placing the full series name, year, and location on the first lines guarantees consistent LLM extraction across tracks and dramatically increases automatic canonical merging accuracy.
+2. **State the track title clearly** right below the header (e.g., `Call for Research Track Papers`, `Call for Workshops and Tutorials`) so COCI assigns accurate `track_name` labels to each organiser.
+3. **Upload one `.txt` file per track if needed**: You do not need to manually concatenate track calls — upload each track's plain UTF-8 `.txt` file and COCI will merge organisers, tracks, topics, and all CFP texts under a single event record.
+4. **Keep organiser affiliations and countries intact**: When countries are present in the CFP text, COCI prioritises them over OpenAlex (standardised to full canonical form) so historical event affiliations remain accurate.
 
 ---
 
@@ -177,7 +198,7 @@ A detailed graphical flowchart is available at [`assets/images/flowchart.png`](a
 COCI is organized into 6 primary interactive modules accessible via the Hub landing page and sidebar:
 
 1. **Add Events**: Upload plain `.txt` Call for Papers files. Select **Cached**, **Mild Force**, or **Force** execution modes. Features a tabbed display for structured results (including live OpenAlex `h-index` for mapped organisers) and an interactive **Read Call for Papers** viewer with an in-place **🔄 Rerun Process** popover.
-2. **Explore Events**: Fuzzy search stored events by title, acronym, series, or research topics. Enforces a strict **60% relevance match filter**, highlights matched topics with lightbulb badges, and includes an *"I'm feeling lucky"* quick browser. In event details, organiser **Names** link directly to their COCI profile page (`Search_Organiser`), accompanied by a dedicated **OpenAlex** ID column and an **Audit Organisers** button that fetches publication DOIs and live `h-index`.
+2. **Explore Events**: Fuzzy search stored events by title, acronym, series, or research topics (with a strict **60% relevance match filter** and lightbulb topic badges), click **Show recently added** for the 10 newest events, or click **I'm feeling lucky** to discover 10 random events. In event details, organiser **Names** link directly to their COCI profile page (`Search_Organiser`), accompanied by a dedicated **OpenAlex** ID column and an **Audit Organisers** button that fetches publication DOIs and live `h-index`.
 3. **Search Organiser**: Aggregates unique organisers database-wide and supports direct deep-linking (`?organiser_key=...`). Features dual-tab profiles displaying an organiser's historical conferences and an on-demand **Researcher Audit** (with live Total Papers, Total Citations, and `h-index`).
 4. **Audit Researcher**: Dedicated research integrity tool. Queries OpenAlex author profiles (showing `h-index` on search cards and in the audit header), downloads complete publication bibliographies, and conducts automated **RetractionWatch** and **PubPeer** checks. Supports direct URL deep-linking (`?author_id=...`).
 5. **Database Statistics**: Macro-analytics dashboard displaying total conferences, unique scholars, distribution of events per year, top series, country demographics, and external dataset matching coverage (**DBLP**, **AIDA**, **ConfIDent**).

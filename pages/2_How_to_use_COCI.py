@@ -15,8 +15,8 @@ def check_page_change(page_name):
     elif st.session_state['current_page'] != page_name:
         st.session_state['current_page'] = page_name
         keys_to_clear = [
-            'selected_event_id', 'selected_organiser_key', 
-            'search_mode', 'search_term', 
+            'selected_event_id', 'selected_organiser_key',
+            'search_mode', 'search_term',
             'org_search_mode', 'org_search_term',
             'selected_openalex_author', 'openalex_search_query'
         ]
@@ -81,15 +81,22 @@ st.write("")
 st.subheader("2. Add Events", anchor="add-events")
 st.markdown(
     "The **Add Events** tool allows you to upload a conference's Call for Papers (CFP) to automatically extract metadata, topics, and organiser details.\n\n"
-    "1. **Prepare the text file**: Locate the official Call for Papers text on the conference website. Copy the text, paste it into a blank text editor, and save it as a plain `.txt` file. Word documents and PDFs are not supported.\n"
-    "2. **Upload the file**: Drag and drop or browse to select your `.txt` file using the centred uploader box.\n"
+    "1. **Prepare the text file (Best Practices for Merging)**: Locate the official Call for Papers text on the conference website, paste it into a plain text editor, and save it as a UTF-8 `.txt` file (Word documents and PDFs are not supported). **Important tip:** Always place the **full conference name/series**, **dates (including year)**, and **location** at the **very top** of the file — even for track-specific calls (such as Ph.D. Symposium, Workshops, or Posters & Demos). For example:\n\n"
+    "   ```text\n"
+    "   24th European Semantic Web Conference (ESWC)\n"
+    "   May 23-27, 2027 | Limassol, Cyprus\n\n"
+    "   Call for Papers: Research Track\n"
+    "   ```\n\n"
+    "   Putting the series, year, and location at the very beginning dramatically improves automatic canonical matching so complementary track CFPs merge cleanly into a single unified event.\n"
+    "2. **Upload the file**: Drag and drop or browse to select your `.txt` file using the centred uploader box. You can upload separate `.txt` files for different tracks of the same conference — COCI will merge their organisers, tracks, topics, and CFP texts automatically.\n"
     "3. **Choose Processing Mode**:\n"
     "   * *Cached*: Retrieves previous results from the database if this exact file name has been processed before.\n"
     "   * *Mild Force*: Reuses the extracted metadata from LLM output but reruns local database matching and mapping logic.\n"
     "   * *Force*: Reprocesses the entire text file from scratch through the LLM orchestrator.\n"
-    "4. **Analyse Results & Tune Topics**: Click **Add Event**. Once completed, check the **Results** tab for structured conference details, external index links (**DBLP**, **AIDA Dashboard**, **ConfIDent**), organised tracks, and matched organisers (including their live OpenAlex **h-index**, which is displayed dynamically and not persisted to the database). Under **Topics of Interest**, use the **Similarity Threshold** slider to dynamically filter mapped OpenAlex topics and click **Save this setting!** to persist your preferred threshold.\n"
-    "5. **Export to Excel**: Click **Download data as Excel** at the bottom of the **Results** tab to export a formatted `.xlsx` workbook containing sheets for *Conference Summary*, *Organisers*, *Topics of Interest*, and *Tracks*.\n"
-    "6. **Read Call for Papers & Rerun in Place**: Switch to the **Read Call for Papers** tab to view the formatted original text, processing timestamp, and source file name, or click **🔄 Rerun Process** to re-execute the pipeline in **Mild Force** or **Force** mode."
+    "4. **Automatic & Interactive Merging**: Click **Add Event**. If the parsed event matches an existing same-year event canonically (100% normalised name/series match), COCI auto-merges it and shows the complete merged event (with live OpenAlex **h-index** batch-fetched for all mapped organisers without saving `h-index` to the database). If a fuzzy candidate (80%–99% similarity) is detected, COCI prompts you to **🔗 Merge into this** or **➕ Save as a new event**.\n"
+    "5. **Analyse Results & Tune Topics**: Check the **Results** tab for structured conference details, external index links (**DBLP**, **AIDA Dashboard**, **ConfIDent**), combined tracks, and matched organisers. Under **Topics of Interest**, use the **Similarity Threshold** slider to dynamically filter mapped OpenAlex topics and click **Save this setting!** to persist your preferred threshold.\n"
+    "6. **Export to Excel**: Click **Download data as Excel** at the bottom of the **Results** tab to export a formatted `.xlsx` workbook containing sheets for *Conference Summary*, *Organisers*, *Topics of Interest*, and *Tracks*.\n"
+    "7. **Read Call for Papers & Multi-CFP Rerun**: Switch to the **Read Call for Papers** tab to view all merged CFP documents (each in its own collapsible section), processing timestamp, and source file names. Click **🔄 Rerun Process** to re-execute in **Mild Force** or **Force** mode — when multiple CFPs are stored, **Force** mode lets you choose between *Process each CFP separately & merge* (recommended for large events) or *Combine all CFPs into one call*."
 )
 
 st.write("")
@@ -101,7 +108,7 @@ st.markdown(
     "1. **Fuzzy Search**: Type keywords into the search bar. The tool searches across conference names, acronyms, series, and extracted topic lists.\n"
     "2. **Strict Relevance Filtering**: The system filters search results to exclude any match with a similarity score below **60%**.\n"
     "3. **Matched Topics**: If a search term matches an extracted topic of a conference, a lightbulb icon highlights the matched topic (e.g. `Matched topic: 'Ontology Engineering'`).\n"
-    "4. **Quick Browse**: Click the **I'm feeling lucky** button to quickly display the last 10 conferences added to the system.\n"
+    "4. **Quick Browse**: Click **Show recently added** to list the 10 most recently added events, or click **I'm feeling lucky** to sample 10 random events from the database.\n"
     "5. **Add Event Call-to-Action**: If you cannot find the conference you are looking for, a dedicated **+ Add Event** button next to the search results header and in empty search states takes you directly to the **Add Events** page.\n"
     "6. **Organisers Table & Toggle View**: When inspecting an event, a summary sentence directly under the header indicates the total number of organisers and their country breakdown (with individual organiser counts in parentheses, e.g. `Found 12 organisers from different countries: India (8), United Kingdom (4)`). The table displays rows numbered starting from 1 and defaults to a **Simplified view** where each organiser's **Name** links directly to their COCI profile page (showing all events they organised and their Researcher Audit tab), alongside Affiliation, Country, Track, and a dedicated **OpenAlex** column showing their OpenAlex ID linked to OpenAlex. You can switch on the **Comprehensive view** toggle to display all metadata columns (including ORCID, OpenAlex Profile, and ROR).\n"
     "7. **Audit Organisers & Excel Export**: Below the table, click **Audit Organisers** to fetch publication DOIs and live **h-index** values from OpenAlex for all mapped committee members and screen them against the RetractionWatch database and PubPeer post-publication peer review. This adds the live **h-index** column and a summary `RW-PB` status column (`✅` clean, `⚠️` retracted paper found, `💬` PubPeer discussions, or `➖` no profile) with a direct `🔗` link to inspect individual researcher profiles. Clicking **Download data as Excel** exports all event sheets, including the audit statuses if an audit has been run.\n"

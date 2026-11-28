@@ -125,10 +125,11 @@ st.write("")
 # Section 5
 st.subheader("5. Database Storage, Merging, and Reprocessing", anchor="database-storage-and-parallel-call-for-papers")
 st.markdown(
-    "The system supports flexible storage configurations (`file`, `mongodb`, or `both`) and preserves full provenance across multiple updates:\n\n"
-    "* **Parallel Arrays**: Stored MongoDB documents save raw Call for Papers texts in a parallel `cfps` array synchronised 1-to-1 with source file stems (`filenames`).\n"
-    "* **Intelligent Metadata Merging**: When multiple Calls for Papers for the same conference and year are processed (e.g. from different tracks or update cycles), the system automatically deduplicates and merges organisers (preserving verified status and enriching missing ORCID/OpenAlex IDs), combines topic lists (retaining highest semantic similarity scores), and merges external dataset links.\n"
-    "* **Provenance & In-Place Reprocessing**: Every record tracks `created_at` and `processed_at` timestamps. Users can trigger an in-place **Rerun Process** (**Mild Force** or **Force**) directly from an event's **Read Call for Papers** tab, or upload/paste a missing CFP text for legacy records."
+    "The system supports flexible storage configurations (`file`, `mongodb`, or `both`) and preserves full provenance across multiple track calls and updates:\n\n"
+    "* **Canonical Event Disambiguation**: Within the same year, COCI normalises `event_name` and `conference_series` (stripping edition ordinals like `24th`, years, parenthetical acronyms, and punctuation) while guarding against merging co-located workshops into main conferences and treating online/virtual/TBA locations as neutral. Exact canonical matches auto-merge directly; 80%–99% fuzzy matches prompt for user confirmation.\n"
+    "* **Parallel CFP Arrays & Multi-CFP Viewer**: Stored MongoDB documents preserve every distinct Call for Papers text in a parallel `cfps` array synchronised 1-to-1 with source file stems (`filenames`). All merged CFPs are rendered in collapsible sections inside the **Read Call for Papers** tab.\n"
+    "* **Track-Aware Metadata Merging**: When complementary track CFPs for the same conference and year are processed, COCI deduplicates and merges organisers (preserving verified status, enriching missing ORCID/OpenAlex IDs, upgrading generic tracks, and combining distinct track roles such as `Research Track Chair; Workshop Chair`), batch-fetches live OpenAlex `h-index` values for all mapped organisers without saving them to the database, combines topic lists (retaining highest semantic similarity scores), and merges external dataset links.\n"
+    "* **Provenance & Multi-CFP Reprocessing**: Every record tracks `created_at` and `processed_at` timestamps. Users can trigger an in-place **🔄 Rerun Process** (**Mild Force** or **Force** — with a choice to process each merged CFP separately and merge, or combine them into a single LLM call) directly from the **Read Call for Papers** tab, or upload/paste a missing CFP text for legacy records."
 )
 
 st.write("")
