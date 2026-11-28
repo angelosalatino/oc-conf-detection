@@ -18,6 +18,77 @@ class OpenAlexWrapper:
         pyalex.config.api_key = openalex_api
 
     @staticmethod
+    def populate_missing_h_indices(organisers_list: list, openalex_api: str = "", source_organisers: list = None) -> list:
+        """
+        Restore known in-memory h-index values from source_organisers and batch-fetch missing
+        h-indices from OpenAlex (up to 50 author IDs per request) without persisting to DB.
+        """
+        if not organisers_list:
+            return organisers_list
+
+        h_map = {}
+        if source_organisers:
+            for o in source_organisers:
+                if isinstance(o, dict) and o.get("h_index") is not None:
+                    for k in (o.get("orcid"), o.get("openalex_page"), (o.get("organiser_name") or "").strip().lower()):
+                        if k:
+                            h_map[k] = o["h_index"]
+
+        missing_oa_ids = []
+        for o in organisers_list:
+            if not isinstance(o, dict):
+                continue
+            if o.get("h_index") is None and h_map:
+                for k in (o.get("orcid"), o.get("openalex_page"), (o.get("organiser_name") or "").strip().lower()):
+                    if k and k in h_map:
+                        o["h_index"] = h_map[k]
+                        break
+            if o.get("h_index") is None:
+                oa_url = str(o.get("openalex_page") or "").strip()
+                if oa_url.startswith("http"):
+                    short_id = oa_url.rstrip("/").split("/")[-1]
+                    if short_id and short_id not in missing_oa_ids:
+                        missing_oa_ids.append(short_id)
+
+        if missing_oa_ids:
+            try:
+                import requests
+                api_key = str(openalex_api or "").strip()
+                fetched_h = {}
+                for i in range(0, len(missing_oa_ids), 50):
+                    batch = missing_oa_ids[i:i + 50]
+                    params = {
+                        "filter": f"openalex:{'|'.join(batch)}",
+                        "select": "id,summary_stats",
+                        "per-page": len(batch),
+                    }
+                    if api_key and "ADD HERE" not in api_key.upper():
+                        params["api_key"] = api_key
+                    resp = requests.get("https://api.openalex.org/authors", params=params, timeout=8)
+                    if resp.status_code == 200:
+                        for auth in resp.json().get("results", []):
+                            aid = str(auth.get("id") or "").rstrip("/")
+                            stats = auth.get("summary_stats") or {}
+                            h_val = stats.get("h_index") if isinstance(stats, dict) else auth.get("h_index")
+                            if aid and h_val is not None:
+                                fetched_h[aid] = h_val
+                                fetched_h[aid.split("/")[-1]] = h_val
+
+                if fetched_h:
+                    for o in organisers_list:
+                        if isinstance(o, dict) and o.get("h_index") is None:
+                            oa_url = str(o.get("openalex_page") or "").strip().rstrip("/")
+                            short_id = oa_url.split("/")[-1] if oa_url else ""
+                            if oa_url in fetched_h:
+                                o["h_index"] = fetched_h[oa_url]
+                            elif short_id in fetched_h:
+                                o["h_index"] = fetched_h[short_id]
+            except Exception:
+                pass
+
+        return organisers_list
+
+    @staticmethod
     def standardize_country(country_val) -> str:
         if not country_val or not str(country_val).strip():
             return ""

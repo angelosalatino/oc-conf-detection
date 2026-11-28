@@ -194,7 +194,14 @@ if 'selected_event_id' in st.session_state:
         with tab1:
             vis.display_main(conf, filename, storage)
         with tab2:
-            vis.display_cfp_tab(cfp_text, filename, storage, processed_at=processed_at)
+            vis.display_cfp_tab(
+                cfp_text,
+                filename,
+                storage,
+                processed_at=processed_at,
+                all_cfps=cfps if isinstance(cfps, list) else None,
+                all_filenames=filenames if isinstance(filenames, list) else None
+            )
 
 # ----------------- LEVEL 2: ORGANISER PROFILE VIEW -----------------
 elif 'selected_organiser_key' in st.session_state:

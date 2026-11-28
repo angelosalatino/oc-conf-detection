@@ -681,22 +681,40 @@ class ConferenceVisualiser(CoreVisualiser):
                             line += f" :blue-badge[📎 {oatopic}]"
                 st.markdown(line)
 
-    def display_cfp_tab(self, cfp_text: str, filename: str = "", storage = None, processed_at: str = None) -> None:
+    def display_cfp_tab(self, cfp_text: str, filename: str = "", storage = None, processed_at: str = None, all_cfps: list = None, all_filenames: list = None) -> None:
         """
         Renders the Call for Papers tab with processing timestamp metadata, 
-        an interactive in-place re-run button with processing mode options, and the rendered CFP HTML.
+        an interactive in-place re-run button with processing mode options, and all merged CFP HTML documents.
         """
         from classes.call_for_paper import CallForPaper
         import datetime
 
-        # Attempt to look up timestamp from storage if not explicitly provided
+        # Look up timestamp and all merged CFPs from storage if not explicitly provided
         timestamp_str = processed_at
-        if not timestamp_str and filename and storage:
+        if filename and storage and (not timestamp_str or all_cfps is None):
             try:
                 loaded = storage.load(filename)
-                timestamp_str = loaded.get("processed_at") or loaded.get("created_at")
+                if not timestamp_str:
+                    timestamp_str = loaded.get("processed_at") or loaded.get("created_at")
+                if all_cfps is None and loaded.get("cfps"):
+                    all_cfps = loaded.get("cfps")
+                if all_filenames is None and loaded.get("filenames"):
+                    all_filenames = loaded.get("filenames")
             except Exception:
                 pass
+
+        # Build aligned list of (source_name, text) pairs for all non-empty CFPs
+        cfp_entries = []
+        if isinstance(all_cfps, list) and any(str(t or "").strip() for t in all_cfps):
+            fnames = all_filenames if isinstance(all_filenames, list) else []
+            for i, text in enumerate(all_cfps):
+                if str(text or "").strip():
+                    src = fnames[i] if i < len(fnames) else (filename or f"CFP {i + 1}")
+                    cfp_entries.append((src, str(text)))
+        elif cfp_text and str(cfp_text).strip():
+            cfp_entries.append((filename or "Call for Papers", str(cfp_text)))
+
+        combined_cfp_text = "\n\n---\n\n".join(text for _, text in cfp_entries) if cfp_entries else ""
 
         formatted_time = "Not recorded (legacy record)"
         if timestamp_str:
@@ -710,7 +728,15 @@ class ConferenceVisualiser(CoreVisualiser):
         # Header metadata banner
         col_meta, col_btn = st.columns([3, 1], vertical_alignment="center")
         with col_meta:
-            source_badge = f" &bull; 📄 <code>{html.escape(filename)}</code>" if filename else ""
+            if len(cfp_entries) > 1:
+                names_html = ", ".join(f"<code>{html.escape(str(src))}</code>" for src, _ in cfp_entries)
+                source_badge = f" &bull; 📄 <b>{len(cfp_entries)} merged CFPs:</b> {names_html}"
+            elif cfp_entries:
+                source_badge = f" &bull; 📄 <code>{html.escape(str(cfp_entries[0][0]))}</code>"
+            elif filename:
+                source_badge = f" &bull; 📄 <code>{html.escape(filename)}</code>"
+            else:
+                source_badge = ""
             st.markdown(
                 f"<div style='font-size: 13px; color: #555; background-color: #f8f9fa; padding: 8px 14px; border-radius: 6px; border: 1px solid #e2e8f0; margin-bottom: 12px;'>"
                 f"🕒 <b>Processed:</b> {formatted_time}{source_badge}"
@@ -718,7 +744,7 @@ class ConferenceVisualiser(CoreVisualiser):
                 unsafe_allow_html=True
             )
         # Render Call for Papers content or apology notice
-        has_cfp = bool(cfp_text and cfp_text.strip())
+        has_cfp = bool(cfp_entries)
 
         with col_btn:
             with st.popover("🔄 Rerun Process", type="primary", width="stretch"):
@@ -739,11 +765,23 @@ class ConferenceVisualiser(CoreVisualiser):
                     help="Mild Force: Reuses LLM-extracted entities and reruns dataset & OpenAlex matching.\nForce: Reprocesses everything from scratch using LLM."
                 )
 
+                multi_cfp_strategy = "Combine all CFPs into one call"
+                if rerun_mode == "Force" and len(cfp_entries) > 1:
+                    multi_cfp_strategy = st.radio(
+                        f"Multi-CFP Strategy ({len(cfp_entries)} CFPs)",
+                        options=[
+                            "Process each CFP separately & merge",
+                            "Combine all CFPs into one call",
+                        ],
+                        index=0,
+                        help="Separately & merge avoids LLM output-token truncation on large multi-track events; Combine uses a single LLM call."
+                    )
+
                 run_btn = st.button("Start Processing", type="primary", width="stretch")
 
                 if run_btn:
-                    # Determine active cfp text
-                    active_cfp = cfp_text
+                    # Determine active cfp text (combines all merged CFPs if multiple exist)
+                    active_cfp = combined_cfp_text
                     if not active_cfp and uploaded_cfp_file is not None:
                         try:
                             from classes.call_for_paper import CallForPaper
@@ -795,16 +833,57 @@ class ConferenceVisualiser(CoreVisualiser):
                                 '''
                                 progress_placeholder.markdown(spinner_html, unsafe_allow_html=True)
 
+                            from classes.openalex_wrapper import OpenAlexWrapper
                             orchestrator = Orchestrator(api_url, api_key, referer, title, openalex_api)
-                            conf, llm_result = orchestrator.process(
-                                active_cfp, 
-                                progress_callback=update_progress, 
-                                cached_llm_result=cached_llm_result
-                            )
-                            progress_placeholder.empty()
 
-                            if filename and storage:
-                                storage.save(filename, conf.to_dict(), llm_result, active_cfp)
+                            if rerun_mode == "Force" and len(cfp_entries) > 1 and multi_cfp_strategy == "Process each CFP separately & merge":
+                                saved_proc = None
+                                conf = None
+                                collected_orgs = []
+                                for idx_c, (src_name, single_text) in enumerate(cfp_entries, start=1):
+                                    update_progress(f"--- Processing CFP {idx_c}/{len(cfp_entries)}: {src_name} ---")
+                                    single_conf, single_llm = orchestrator.process(
+                                        single_text,
+                                        progress_callback=update_progress,
+                                        cached_llm_result=None
+                                    )
+                                    if single_conf.organisers:
+                                        collected_orgs.extend(single_conf.organisers.to_dict())
+                                    if filename and storage:
+                                        saved_proc = storage.save(filename, single_conf.to_dict(), single_llm, None)
+                                    conf = single_conf
+                                progress_placeholder.empty()
+
+                                if isinstance(saved_proc, dict):
+                                    merged_conf = Conference.from_dict(saved_proc)
+                                    if merged_conf.organisers:
+                                        OpenAlexWrapper.populate_missing_h_indices(
+                                            merged_conf.organisers.to_dict(),
+                                            openalex_api=openalex_api,
+                                            source_organisers=collected_orgs
+                                        )
+                                    conf = merged_conf
+                            else:
+                                conf, llm_result = orchestrator.process(
+                                    active_cfp, 
+                                    progress_callback=update_progress, 
+                                    cached_llm_result=cached_llm_result
+                                )
+                                progress_placeholder.empty()
+
+                                if filename and storage:
+                                    # Preserve individual merged CFPs when reprocessing a multi-CFP event
+                                    cfp_to_save = None if len(cfp_entries) > 1 else active_cfp
+                                    saved_proc = storage.save(filename, conf.to_dict(), llm_result, cfp_to_save)
+                                    if isinstance(saved_proc, dict):
+                                        merged_conf = Conference.from_dict(saved_proc)
+                                        if merged_conf.organisers:
+                                            OpenAlexWrapper.populate_missing_h_indices(
+                                                merged_conf.organisers.to_dict(),
+                                                openalex_api=openalex_api,
+                                                source_organisers=conf.organisers.to_dict() if conf.organisers else None
+                                            )
+                                        conf = merged_conf
 
                             # Update session state if present
                             if 'processed_conf' in st.session_state:
@@ -817,10 +896,16 @@ class ConferenceVisualiser(CoreVisualiser):
                             st.toast("Reprocessing completed successfully!", icon="✅")
                             st.rerun()
 
-        # Render CFP content or the missing-text apology banner
+        # Render CFP content (single or all merged CFPs) or the missing-text apology banner
         if has_cfp:
-            cfp_obj = CallForPaper(cfp_text)
-            st.html(cfp_obj.get_rendered_html())
+            if len(cfp_entries) == 1:
+                cfp_obj = CallForPaper(cfp_entries[0][1])
+                st.html(cfp_obj.get_rendered_html())
+            else:
+                for idx, (src_name, text) in enumerate(cfp_entries, start=1):
+                    with st.expander(f"📄 Call for Papers {idx} of {len(cfp_entries)} — {src_name}", expanded=True):
+                        cfp_obj = CallForPaper(text)
+                        st.html(cfp_obj.get_rendered_html())
         else:
             st.markdown(
                 """

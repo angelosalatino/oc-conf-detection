@@ -7,6 +7,7 @@ import html
 from pathlib import Path
 
 from classes.orchestrator import Orchestrator
+from classes.openalex_wrapper import OpenAlexWrapper
 from classes.visualiser import ConferenceVisualiser
 from classes.conference import Conference
 from classes.call_for_paper import CallForPaper
@@ -66,9 +67,73 @@ def main():
         st.session_state['processed_filename'] = ""
     if 'processed_cfp_text' not in st.session_state:
         st.session_state['processed_cfp_text'] = ""
-        
+    if 'pending_merge' not in st.session_state:
+        st.session_state['pending_merge'] = None
+
+    # Helper to restore in-memory h-index values and batch-fetch missing h-indices via OpenAlexWrapper
+    def _preserve_in_memory_h_index(target_conf: Conference, source_conf: Conference):
+        if not target_conf or not target_conf.organisers:
+            return
+        oa_api = st.session_state.get('config', {}).get('OPENALEX', 'openalex_api', fallback='') if 'config' in st.session_state else ''
+        source_orgs = source_conf.organisers.to_dict() if (source_conf and source_conf.organisers) else None
+        OpenAlexWrapper.populate_missing_h_indices(target_conf.organisers.to_dict(), openalex_api=oa_api, source_organisers=source_orgs)
+
+    # PENDING MERGE CONFIRMATION VIEW (Tier 2 fuzzy candidate found)
+    if st.session_state['pending_merge'] is not None:
+        pm = st.session_state['pending_merge']
+        new_conf = pm["conf"]
+        st.warning("🔎 **Similar Event Found in Database** — Please confirm whether this Call for Papers belongs to an existing event (e.g., a complementary track) or should be saved as a new event.")
+
+        with st.container(border=True):
+            st.markdown("##### 📄 Newly Parsed Event")
+            st.markdown(f"**Event Name**: {new_conf.name}  \n**Series**: {new_conf.series or '—'} | **Year**: {new_conf.year or '—'} | **Location**: {new_conf.location or '—'}")
+
+        st.markdown("##### 🗂️ Matching Candidate(s) in Database")
+        for cand in pm["candidates"]:
+            with st.container(border=True):
+                c_info, c_btn = st.columns([4, 1], vertical_alignment="center")
+                with c_info:
+                    loc_badge = ""
+                    if cand["loc_status"] == "match":
+                        loc_badge = " · 🟢 Same location"
+                    elif cand["loc_status"] == "conflict":
+                        loc_badge = " · ⚠️ Different location"
+                    else:
+                        loc_badge = " · ⚪ Location neutral/online"
+                    st.markdown(f"#### {cand['event_name']} ({cand['year']}) :blue-badge[{cand['similarity']:.1f}% name match]")
+                    st.markdown(f"**Series**: {cand['conference_series'] or '—'} | **Location**: {cand['location'] or '—'}{loc_badge} | **Organisers**: {cand['organisers_count']} | **ID**: {cand['index']}")
+                with c_btn:
+                    if st.button("🔗 Merge into this", key=f"merge_cand_{cand['index']}", type="primary", width="stretch"):
+                        saved_proc = storage.save(pm["filename"], new_conf.to_dict(), pm["llm_result"], pm["cfp_text"], target_index=cand["index"])
+                        if isinstance(saved_proc, dict):
+                            merged_conf = Conference.from_dict(saved_proc)
+                            _preserve_in_memory_h_index(merged_conf, new_conf)
+                        else:
+                            merged_conf = new_conf
+                        st.session_state['processed_conf'] = merged_conf
+                        st.session_state['processed_filename'] = pm["filename"]
+                        st.session_state['processed_cfp_text'] = pm["cfp_text"]
+                        st.session_state['pending_merge'] = None
+                        st.toast(f"Merged into '{cand['event_name']}'!", icon="🔗")
+                        st.rerun()
+
+        act_col1, act_col2 = st.columns([1, 4])
+        with act_col1:
+            if st.button("➕ Save as a new event", type="secondary", width="stretch"):
+                storage.save(pm["filename"], new_conf.to_dict(), pm["llm_result"], pm["cfp_text"], force_new=True)
+                st.session_state['processed_conf'] = new_conf
+                st.session_state['processed_filename'] = pm["filename"]
+                st.session_state['processed_cfp_text'] = pm["cfp_text"]
+                st.session_state['pending_merge'] = None
+                st.toast("Saved as a new event!", icon="✅")
+                st.rerun()
+        with act_col2:
+            if st.button("Cancel", type="secondary"):
+                st.session_state['pending_merge'] = None
+                st.rerun()
+
     # BACK BUTTON VIEW (if processed)
-    if st.session_state['processed_conf'] is not None:
+    elif st.session_state['processed_conf'] is not None:
         if st.button("← Back to upload form", type="secondary"):
             st.session_state['processed_conf'] = None
             st.session_state['processed_filename'] = ""
@@ -164,7 +229,31 @@ def main():
                     
                     progress_placeholder.empty()
                     
-                    storage.save(filename, conf.to_dict(), llm_result, call_for_papers)
+                    # Check for exact canonical/filename match (auto-merge) or fuzzy candidates (ask user)
+                    match_info = storage.find_matching_events(conf.to_dict(), filename=filename)
+                    if match_info["exact"]:
+                        target_idx = match_info["exact"]["index"]
+                        saved_proc = storage.save(filename, conf.to_dict(), llm_result, call_for_papers, target_index=target_idx)
+                        if isinstance(saved_proc, dict):
+                            merged_conf = Conference.from_dict(saved_proc)
+                            _preserve_in_memory_h_index(merged_conf, conf)
+                            conf = merged_conf
+                        st.toast(f"Merged into existing event: {match_info['exact']['event_name']}", icon="🔗")
+                    elif match_info["candidates"]:
+                        st.session_state['pending_merge'] = {
+                            "conf": conf,
+                            "llm_result": llm_result,
+                            "filename": filename,
+                            "cfp_text": call_for_papers,
+                            "candidates": match_info["candidates"],
+                        }
+                        st.rerun()
+                    else:
+                        saved_proc = storage.save(filename, conf.to_dict(), llm_result, call_for_papers)
+                        if isinstance(saved_proc, dict):
+                            merged_conf = Conference.from_dict(saved_proc)
+                            _preserve_in_memory_h_index(merged_conf, conf)
+                            conf = merged_conf
                 else:
                     loaded_data = storage.load(filename)
                     conf = Conference.from_dict(loaded_data.get("processed"))
