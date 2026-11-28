@@ -114,7 +114,7 @@ def main():
                         st.session_state['processed_filename'] = pm["filename"]
                         st.session_state['processed_cfp_text'] = pm["cfp_text"]
                         st.session_state['pending_merge'] = None
-                        st.toast(f"Merged into '{cand['event_name']}'!", icon="🔗")
+                        st.session_state['merge_toast_msg'] = f"Merged into existing event: **{cand['event_name']}**"
                         st.rerun()
 
         act_col1, act_col2 = st.columns([1, 4])
@@ -134,6 +134,28 @@ def main():
 
     # BACK BUTTON VIEW (if processed)
     elif st.session_state['processed_conf'] is not None:
+        if st.session_state.get('merge_toast_msg'):
+            merge_msg = st.session_state.pop('merge_toast_msg')
+            st.markdown(
+                """
+                <style>
+                div[data-testid="stToast"] {
+                    min-width: 360px !important;
+                    padding: 16px 20px !important;
+                    font-size: 1rem !important;
+                    border-left: 5px solid #1e6b60 !important;
+                    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14) !important;
+                }
+                div[data-testid="stToast"] p {
+                    font-size: 1rem !important;
+                    line-height: 1.45 !important;
+                }
+                </style>
+                """,
+                unsafe_allow_html=True
+            )
+            st.toast(merge_msg, icon="🔗", duration=10)
+
         if st.button("← Back to upload form", type="secondary"):
             st.session_state['processed_conf'] = None
             st.session_state['processed_filename'] = ""
@@ -238,7 +260,7 @@ def main():
                             merged_conf = Conference.from_dict(saved_proc)
                             _preserve_in_memory_h_index(merged_conf, conf)
                             conf = merged_conf
-                        st.toast(f"Merged into existing event: {match_info['exact']['event_name']}", icon="🔗")
+                        st.session_state['merge_toast_msg'] = f"Merged into existing event: **{match_info['exact']['event_name']}**"
                     elif match_info["candidates"]:
                         st.session_state['pending_merge'] = {
                             "conf": conf,
