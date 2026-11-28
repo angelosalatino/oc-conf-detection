@@ -86,32 +86,38 @@ def get_all_series(mongo_uri, database_name):
         "processed.event_name": 1,
         "processed.event_acronym": 1,
         "processed.conference_series": 1,
+        "processed.colocated_with": 1,
         "processed.year": 1,
         "processed.location": 1,
     }))
 
     series_map = {}
+    all_ev_infos = []
     for d in docs:
         proc = d.get("processed", {})
-        raw_series = str(proc.get("conference_series") or "").strip()
-        if not raw_series:
-            continue
-        norm_key = normalize_event_title(raw_series) or raw_series.lower()
         idx = d.get("index") or d.get("_id")
+        raw_series = str(proc.get("conference_series") or "").strip()
         ev_info = {
             "index": idx,
             "event_name": str(proc.get("event_name") or "Unknown Event").strip(),
             "event_acronym": str(proc.get("event_acronym") or "").strip(),
             "conference_series": raw_series,
+            "colocated_with": str(proc.get("colocated_with") or "").strip(),
             "year": str(proc.get("year") or "").strip(),
             "location": str(proc.get("location") or "").strip(),
             "created_at": str(d.get("created_at") or ""),
         }
+        all_ev_infos.append(ev_info)
+
+        if not raw_series:
+            continue
+        norm_key = normalize_event_title(raw_series) or raw_series.lower()
         if norm_key not in series_map:
             series_map[norm_key] = {
                 "norm_key": norm_key,
                 "series_name": raw_series,
                 "events": [ev_info],
+                "satellites": [],
                 "acronyms": set(),
                 "latest_created": ev_info["created_at"],
                 "latest_index": idx if isinstance(idx, int) else 0,
@@ -128,9 +134,30 @@ def get_all_series(mongo_uri, database_name):
         if acr:
             series_map[norm_key]["acronyms"].add(acr)
 
+    # Link satellite / co-located events to their parent conference series
+    for ev in all_ev_infos:
+        coloc_raw = ev["colocated_with"]
+        if not coloc_raw:
+            continue
+        norm_coloc = normalize_event_title(coloc_raw) or coloc_raw.lower()
+        if not norm_coloc:
+            continue
+        for entry in series_map.values():
+            # Skip if this event is already a main edition of this series
+            if any(e["index"] == ev["index"] for e in entry["events"]):
+                continue
+            matched = (
+                norm_coloc == entry["norm_key"]
+                or norm_coloc in entry["acronyms"]
+                or (len(entry["norm_key"]) >= 6 and entry["norm_key"] in norm_coloc)
+            )
+            if matched:
+                entry["satellites"].append(ev)
+
     series_list = []
     for entry in series_map.values():
         entry["events"].sort(key=lambda e: (e["year"], e["index"]), reverse=True)
+        entry["satellites"].sort(key=lambda e: (e["year"], e["index"]), reverse=True)
         years = sorted({e["year"] for e in entry["events"] if e["year"]})
         entry["years"] = years
         entry["acronyms"] = sorted(entry["acronyms"])
@@ -255,6 +282,35 @@ elif 'selected_series' in st.session_state:
                         st.session_state['selected_event_id'] = idx
                         st.rerun()
 
+        satellites = series_obj.get("satellites", [])
+        if satellites:
+            st.divider()
+            sat_label = "satellite event" if len(satellites) == 1 else "satellite events"
+            st.subheader(f"🛰️ Co-located / Satellite Events ({len(satellites)})")
+            st.markdown(f"Found **{len(satellites)}** {sat_label} co-located with this conference series:")
+            st.write("")
+
+            for sat in satellites:
+                s_idx = sat["index"]
+                s_name = sat["event_name"]
+                s_year = sat["year"]
+                s_loc = sat["location"]
+                s_coloc = sat["colocated_with"]
+                with st.container(border=True):
+                    info_col, btn_col = st.columns([5, 1], vertical_alignment="center")
+                    with info_col:
+                        st.markdown(f"#### {s_name}")
+                        meta_parts = [f"**Co-located with**: {s_coloc}", f"**ID / Index**: {s_idx}"]
+                        if s_year:
+                            meta_parts.append(f"**Year**: {s_year}")
+                        if s_loc:
+                            meta_parts.append(f"📍 {s_loc}")
+                        st.markdown(" | ".join(meta_parts))
+                    with btn_col:
+                        if st.button("View Event", key=f"series_view_sat_{s_idx}", type="primary", width="stretch"):
+                            st.session_state['selected_event_id'] = s_idx
+                            st.rerun()
+
 # ------------------ LEVEL 3: LIST & SEARCH VIEW ------------------
 else:
     st.markdown("<div id='top' style='height: 40px;'></div>", unsafe_allow_html=True)
@@ -369,11 +425,14 @@ else:
                     year_span = f"{years[0]} – {years[-1]}" if len(years) > 1 else (years[0] if years else "—")
                     sim_badge = f" :blue-badge[Match score: {s['similarity']:.1f}%]" if "similarity" in s else ""
 
+                    n_sats = len(s.get("satellites", []))
+                    sat_str = f" | **Satellite events**: {n_sats}" if n_sats > 0 else ""
+
                     with st.container(border=True):
                         info_col, btn_col = st.columns([5, 1], vertical_alignment="center")
                         with info_col:
                             st.markdown(f"#### 📚 {s_name}{sim_badge}")
-                            st.markdown(f"**Events in database**: {n_editions} {ed_lbl} | **Years**: {year_span}")
+                            st.markdown(f"**Events in database**: {n_editions} {ed_lbl}{sat_str} | **Years**: {year_span}")
                         with btn_col:
                             if st.button("View Series", key=f"view_series_btn_{s_key}", type="primary", width="stretch"):
                                 st.session_state['selected_series'] = s_name
