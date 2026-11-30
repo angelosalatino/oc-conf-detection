@@ -28,3 +28,8 @@ db.events_index.deleteMany({ index: { $in: ids } });
 (Tip: If you want a quick one-liner straight from zsh without entering the interactive shell, run:)
 
 mongosh coci --eval 'const ids = [42, 43]; printjson(db.events.deleteMany({ _id: { $in: ids } })); printjson(db.events_index.deleteMany({ index: { $in: ids } }));'
+
+
+---
+1. View Item
+printjson(db.events.findOne({ _id: 42 }, { cfps: 0, "llm-output": 0 }))
