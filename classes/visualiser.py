@@ -200,7 +200,7 @@ class ConferenceVisualiser(CoreVisualiser):
         if len(conf.colocated) > 0:
             import urllib.parse
             encoded_colocated = urllib.parse.quote(conf.colocated.strip(), safe="")
-            description += f"<br> co-located with <a href='Explore_Events?series={encoded_colocated}' target='_self' style='color: #183642; text-decoration: underline;'>{html.escape(conf.colocated)}</a>"
+            description += f"<br> co-located with <a href='Explore_Events?colocated={encoded_colocated}' target='_self' style='color: #183642; text-decoration: underline;'>{html.escape(conf.colocated)}</a>"
         if len(conf.location) > 0:
             description += f"<br> held in {conf.location}"
         if len(conf.year) > 0:

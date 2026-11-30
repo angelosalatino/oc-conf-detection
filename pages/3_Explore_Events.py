@@ -28,7 +28,7 @@ def check_page_change(page_name):
     elif st.session_state['current_page'] != page_name:
         st.session_state['current_page'] = page_name
         keys_to_clear = [
-            'selected_event_id', 'selected_series', 'selected_organiser_key',
+            'selected_event_id', 'selected_series', 'selected_colocated', 'selected_organiser_key',
             'search_mode', 'search_term',
             'org_search_mode', 'org_search_term',
             'selected_openalex_author', 'openalex_search_query'
@@ -165,6 +165,11 @@ def get_all_series(mongo_uri, database_name):
     return series_list
 
 
+# Support direct deep-linking to a co-located target (searches both conference series and event names)
+param_colocated = st.query_params.get("colocated", "")
+if param_colocated and 'selected_colocated' not in st.session_state and 'selected_event_id' not in st.session_state:
+    st.session_state['selected_colocated'] = param_colocated
+
 # Support direct deep-linking to a conference series via query parameter (e.g. ?series=European+Semantic+Web+Conference)
 param_series = st.query_params.get("series", "")
 if param_series and 'selected_series' not in st.session_state and 'selected_event_id' not in st.session_state:
@@ -175,7 +180,12 @@ if param_series and 'selected_series' not in st.session_state and 'selected_even
 if 'selected_event_id' in st.session_state:
     selected_id = st.session_state['selected_event_id']
     event_doc = db["events"].find_one({"_id": selected_id})
-    back_label = "← Back to conference series" if 'selected_series' in st.session_state else "← Back to search results"
+    if 'selected_colocated' in st.session_state:
+        back_label = "← Back to co-located events"
+    elif 'selected_series' in st.session_state:
+        back_label = "← Back to conference series"
+    else:
+        back_label = "← Back to search results"
 
     if not event_doc:
         st.error(f"Event with ID {selected_id} not found in the database.")
@@ -226,7 +236,165 @@ if 'selected_event_id' in st.session_state:
                 all_filenames=filenames if isinstance(filenames, list) else None
             )
 
-# ----------------- LEVEL 2: CONFERENCE SERIES VIEW -----------------
+# ----------------- LEVEL 2A: CO-LOCATED EVENT / SERIES VIEW -----------------
+elif 'selected_colocated' in st.session_state:
+    import re as _re
+    coloc_query = str(st.session_state['selected_colocated']).strip()
+    year_match = _re.search(r"\b(?:19|20)\d{2}\b", coloc_query)
+    target_year = year_match.group(0) if year_match else ""
+    norm_q = normalize_event_title(coloc_query) or coloc_query.lower()
+
+    if st.button("← Back to search results", type="secondary"):
+        del st.session_state['selected_colocated']
+        if "colocated" in st.query_params:
+            del st.query_params["colocated"]
+        st.rerun()
+
+    st.divider()
+
+    # Search across both conference_series and event_name / event_acronym
+    all_docs = list(db["events"].find({}, {
+        "_id": 1,
+        "index": 1,
+        "processed.event_name": 1,
+        "processed.event_acronym": 1,
+        "processed.conference_series": 1,
+        "processed.colocated_with": 1,
+        "processed.year": 1,
+        "processed.location": 1,
+    }))
+
+    main_events = []
+    matched_series_keys = set()
+    matched_acronyms = set()
+    resolved_title = coloc_query
+
+    for d in all_docs:
+        proc = d.get("processed", {})
+        idx = d.get("index") or d.get("_id")
+        ev_name = str(proc.get("event_name") or "Unknown Event").strip()
+        ev_acr = str(proc.get("event_acronym") or "").strip()
+        ev_series = str(proc.get("conference_series") or "").strip()
+        ev_coloc = str(proc.get("colocated_with") or "").strip()
+        ev_year = str(proc.get("year") or "").strip()
+        ev_loc = str(proc.get("location") or "").strip()
+
+        norm_name = normalize_event_title(ev_name)
+        norm_series = normalize_event_title(ev_series)
+        norm_acr = normalize_event_title(ev_acr)
+
+        is_main_match = (
+            (norm_q and norm_name and norm_q == norm_name)
+            or (norm_q and norm_series and norm_q == norm_series)
+            or (norm_q and norm_acr and norm_q == norm_acr)
+            or coloc_query.lower() == ev_name.lower()
+            or coloc_query.lower() == ev_series.lower()
+        )
+
+        # Avoid counting a satellite workshop as the parent main event if it is co-located with this query
+        if is_main_match and not ev_coloc:
+            ev_obj = {
+                "index": idx,
+                "event_name": ev_name,
+                "conference_series": ev_series,
+                "year": ev_year,
+                "location": ev_loc,
+            }
+            main_events.append(ev_obj)
+            if norm_series:
+                matched_series_keys.add(norm_series)
+            if norm_name:
+                matched_series_keys.add(norm_name)
+            if norm_acr:
+                matched_acronyms.add(norm_acr)
+            if ev_series and resolved_title == coloc_query:
+                resolved_title = ev_series
+
+    # If a specific year was part of coloc_query (e.g. "ESWC 2025") and matching edition(s) exist, sort them first
+    main_events.sort(key=lambda e: (e["year"] == target_year if target_year else False, e["year"], e["index"]), reverse=True)
+    main_ids = {e["index"] for e in main_events}
+
+    # Find all co-located / satellite events matching either the query or the resolved conference series/acronyms
+    satellites = []
+    for d in all_docs:
+        idx = d.get("index") or d.get("_id")
+        if idx in main_ids:
+            continue
+        proc = d.get("processed", {})
+        ev_coloc = str(proc.get("colocated_with") or "").strip()
+        if not ev_coloc:
+            continue
+        norm_c = normalize_event_title(ev_coloc) or ev_coloc.lower()
+        sat_matches = (
+            norm_c == norm_q
+            or ev_coloc.lower() == coloc_query.lower()
+            or (norm_c in matched_series_keys)
+            or (norm_c in matched_acronyms)
+            or (len(norm_q) >= 6 and norm_q in norm_c)
+            or any(len(k) >= 6 and k in norm_c for k in matched_series_keys)
+        )
+        if sat_matches:
+            satellites.append({
+                "index": idx,
+                "event_name": str(proc.get("event_name") or "Unknown Event").strip(),
+                "colocated_with": ev_coloc,
+                "year": str(proc.get("year") or "").strip(),
+                "location": str(proc.get("location") or "").strip(),
+            })
+
+    satellites.sort(key=lambda e: (e["year"] == target_year if target_year else False, e["year"], e["index"]), reverse=True)
+
+    st.title(f"📚 {resolved_title}")
+    if resolved_title.lower() != coloc_query.lower():
+        st.caption(f"Matched from co-located reference: `{coloc_query}`")
+
+    # Section 1: Matching Conference Event(s)
+    if main_events:
+        ed_label = "event" if len(main_events) == 1 else "events"
+        st.markdown(f"Found **{len(main_events)}** matching conference {ed_label}:")
+        st.write("")
+        for ev in main_events:
+            with st.container(border=True):
+                info_col, btn_col = st.columns([5, 1], vertical_alignment="center")
+                with info_col:
+                    st.markdown(f"#### {ev['event_name']}")
+                    meta_parts = [f"**ID / Index**: {ev['index']}"]
+                    if ev["year"]:
+                        meta_parts.append(f"**Year**: {ev['year']}")
+                    if ev["location"]:
+                        meta_parts.append(f"📍 {ev['location']}")
+                    st.markdown(" | ".join(meta_parts))
+                with btn_col:
+                    if st.button("View Event", key=f"coloc_main_ev_{ev['index']}", type="primary", width="stretch"):
+                        st.session_state['selected_event_id'] = ev["index"]
+                        st.rerun()
+    else:
+        st.info(f"No main conference record matching **{coloc_query}** was found in the database yet.")
+
+    # Section 2: All Co-located / Satellite Events
+    if satellites:
+        st.divider()
+        sat_label = "co-located event" if len(satellites) == 1 else "co-located events"
+        st.subheader(f"🛰️ Co-located / Satellite Events ({len(satellites)})")
+        st.markdown(f"Found **{len(satellites)}** {sat_label}:")
+        st.write("")
+        for sat in satellites:
+            with st.container(border=True):
+                info_col, btn_col = st.columns([5, 1], vertical_alignment="center")
+                with info_col:
+                    st.markdown(f"#### {sat['event_name']}")
+                    meta_parts = [f"**Co-located with**: {sat['colocated_with']}", f"**ID / Index**: {sat['index']}"]
+                    if sat["year"]:
+                        meta_parts.append(f"**Year**: {sat['year']}")
+                    if sat["location"]:
+                        meta_parts.append(f"📍 {sat['location']}")
+                    st.markdown(" | ".join(meta_parts))
+                with btn_col:
+                    if st.button("View Event", key=f"coloc_sat_ev_{sat['index']}", type="primary", width="stretch"):
+                        st.session_state['selected_event_id'] = sat["index"]
+                        st.rerun()
+
+# ----------------- LEVEL 2B: CONFERENCE SERIES VIEW -----------------
 elif 'selected_series' in st.session_state:
     selected_series_query = str(st.session_state['selected_series']).strip()
     all_series = get_all_series(uri, db_name)
