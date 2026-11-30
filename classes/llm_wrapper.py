@@ -117,7 +117,8 @@ class LLMWrapper:
             extra_headers=self.extra_headers, 
             model=self.model, 
             messages=messages, 
-            response_format=response_format
+            response_format=response_format,
+            temperature=0
         )
         
         result = json.loads(completion.choices[0].message.content)

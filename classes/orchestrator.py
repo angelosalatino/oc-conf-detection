@@ -1,3 +1,4 @@
+import copy
 from .call_for_paper import CallForPaper
 from .llm_wrapper import LLMWrapper
 from .openalex_wrapper import OpenAlexWrapper
@@ -36,13 +37,13 @@ class Orchestrator:
             location=llm_result.get("location", "")
         )
 
-        organisers = Organisers(llm_result.get("organisers", []))
+        organisers = Organisers(copy.deepcopy(llm_result.get("organisers", [])))
         log("Processing organisers via OpenAlex...")
         organisers.enrich_with_openalex(self.openalex_wrapper, conf.year)
         conf.set_organisers(organisers)
         log("Completed processing organisers via OpenAlex.")
 
-        topics = Topics(llm_result.get("topics", []))
+        topics = Topics(list(llm_result.get("topics", [])))
         log("Mapping the topics of interest to OpenAlex Topics...")
         topics.match_openalex_topics()
         conf.set_topics(topics)
