@@ -1,0 +1,33 @@
+NLP4Ecology 2027 - The 3rd Workshop on Ecology, Environment, and Natural Language Processing
+Co-located with COLING 2027 · Macau, China · 13 or 14 May 2027 (exact date to be confirmed)
+Website: https://nlp4ecology2027.di.unito.it/
+Contact: nlp4ecology.workshop@gmail.com
+
+We invite submissions to the third edition of NLP4Ecology, a workshop bringing together researchers in natural language processing, computational linguistics, ecolinguistics, and related fields. We welcome work on how ecological and environmental issues are represented in language, how NLP can support environmental research and communication, and how language technologies themselves represent humans, other species, and ecosystems.
+
+Important dates
+- Paper submission deadline: 12 January 2027
+- Notification of acceptance: 16 February 2027
+- Camera-ready deadline: 5 March 2027
+- Workshop: 13 or 14 May 2027, exact date to be confirmed
+All deadlines are at 23:59 Anywhere on Earth (AoE).
+
+Topics of interest include
+- Computational ecolinguistics, environmental discourse analysis, framing, and ecological narratives
+- Sentiment, stance, and argument analysis of environmental debates
+- Anthropocentric and speciesist biases in language data and language models
+- Environmental misinformation, fact-checking, and greenwashing detection
+- NLP for climate change, biodiversity, conservation, and environmental monitoring
+- Corpora, annotation, and lexical or semantic resources for environmental research
+- Multilingual, low-resource, and multimodal approaches to environmental communication
+- Environmental justice, ecofeminism, and the representation of Indigenous knowledge
+- NLP for environmental policy, education, and public engagement
+
+Submission categories
+- Long papers (up to 8 pages) and short papers (up to 4 pages). Both categories welcome original, previously unpublished work. Accepted papers will appear in the workshop proceedings.
+- Non-archival contributions (up to 4 pages), including work in progress, research communications about previously published work, position pieces, and similar contributions. Accepted contributions can be presented at the workshop and are excluded from the proceedings.
+
+Submissions must use the ACL template; page limits exclude references. Papers are submitted via OpenReview.
+The workshop will be hybrid; remote presenters must register for the conference.
+
+Organising committee: Francesca Grasso, Cristina Bosco, Muhammad Okky Ibrohim, and Manfred Stede.
