@@ -30,6 +30,7 @@ By combining modern Large Language Models (LLMs), semantic vector similarity (FA
   - [Guidelines for Preparing Call for Papers](#guidelines-for-preparing-call-for-papers)
   - [Organiser Matching Process](#organiser-matching-process)
   - [Application Portal Modules](#application-portal-modules)
+  - [Hidden Admin Panel (`/Admin`)](#hidden-admin-panel-admin)
   - [Database Management CLI Utilities](#database-management-cli-utilities)
   - [Getting Started](#getting-started)
     - [Prerequisites](#prerequisites)
@@ -198,11 +199,27 @@ A detailed graphical flowchart is available at [`assets/images/flowchart.png`](a
 COCI is organized into 6 primary interactive modules accessible via the Hub landing page and sidebar:
 
 1. **Add Events**: Upload plain `.txt` Call for Papers files. Select **Cached**, **Mild Force**, or **Force** execution modes. Features a tabbed display for structured results (including live OpenAlex `h-index` for mapped organisers) and an interactive **Read Call for Papers** viewer with an in-place **🔄 Rerun Process** popover.
-2. **Explore Events**: Toggle between **Conference Events** and **Conference Series** browsing. Search by title, acronym, series, or research topics (with a strict **60% relevance match filter** and lightbulb topic badges), click **Show recently added** for the 10 newest events/series, or click **I'm feeling lucky** to sample 10 random entries. Selecting a **Conference Series** (or navigating via deep-link `Explore_Events?series=...` from any event header card) displays all editions belonging to that series sorted by year. In event details, organiser **Names** link directly to their COCI profile page (`Search_Organiser`), accompanied by a dedicated **OpenAlex** ID column and an **Audit Organisers** button that fetches publication DOIs and live `h-index`.
+2. **Explore Events**: Toggle between **Conference Events** and **Conference Series** browsing. Search by title, acronym, series, or research topics (with a strict **60% relevance match filter** and lightbulb topic badges), click **Show recently added** for the 10 newest events/series, or click **I'm feeling lucky** to sample 10 random entries. Selecting a **Conference Series** (or navigating via deep-link `Explore_Events?series=...` from any event header card) displays all editions belonging to that series sorted by year, followed by all linked **Co-located / Satellite Events**. Clicking `co-located with` in a workshop's header card routes to `Explore_Events?colocated=...`, which searches across both conference series and event names and displays the matching conference event(s) alongside all sibling co-located workshops. In event details, organiser **Names** link directly to their COCI profile page (`Search_Organiser`), accompanied by a dedicated **OpenAlex** ID column and an **Audit Organisers** button that fetches publication DOIs and live `h-index`.
 3. **Search Organiser**: Aggregates unique organisers database-wide and supports direct deep-linking (`?organiser_key=...`). Features dual-tab profiles displaying an organiser's historical conferences and an on-demand **Researcher Audit** (with live Total Papers, Total Citations, and `h-index`).
 4. **Audit Researcher**: Dedicated research integrity tool. Queries OpenAlex author profiles (showing `h-index` on search cards and in the audit header), downloads complete publication bibliographies, and conducts automated **RetractionWatch** and **PubPeer** checks. Supports direct URL deep-linking (`?author_id=...`).
 5. **Database Statistics**: Macro-analytics dashboard displaying total conferences, unique scholars, distribution of events per year, top series, country demographics, and external dataset matching coverage (**DBLP**, **AIDA**, **ConfIDent**).
 6. **System Status**: Live monitoring dashboard reporting operational status and response latency for **MongoDB**, **OpenAlex API**, **LLM API** (OpenRouter / OpenAI), **PubPeer API**, and **Retraction Watch (Crossref API)**, along with remaining OpenAlex daily budget (with reset countdown) and OpenRouter/OpenAI API credit balances.
+
+---
+
+## Hidden Admin Panel (`/Admin`)
+
+COCI includes a password-protected administration page (`pages/99_Admin.py`) that is hidden from the sidebar navigation menu and accessible directly at `http://<your-server>/Admin`:
+
+* **Password Gate**: Authenticates against `[ADMIN] password` in `config.ini` using constant-time comparison (`hmac.compare_digest`).
+* **Database Inspector & Safe Delete**: Browse and filter all MongoDB records (`events` and `events_index`), inspect full `processed` JSON, provenance metadata (`filenames`, CFP counts/lengths, timestamps), and raw `llm-output` JSON, or permanently delete a record from both collections after typing its numeric ID to confirm.
+* **Service Control (Restart COCI)**: Displays live `systemctl is-active` status for `coci.service` and provides a confirmation-gated **🔄 Restart COCI Service** button.
+
+To enable the restart button on a Linux server without prompting for a password, add a tightly scoped `sudoers` rule (`sudo visudo -f /etc/sudoers.d/coci-restart`):
+```text
+<linux_user_running_coci> ALL=(root) NOPASSWD: /usr/bin/systemctl restart coci.service
+```
+*(Use `/bin/systemctl` if `which systemctl` prints `/bin/systemctl`.)*
 
 ---
 
@@ -297,6 +314,10 @@ type = both
 [MONGODB]
 uri = mongodb://localhost:27017/
 db_name = coci
+
+[ADMIN]
+password = YOUR_STRONG_ADMIN_PASSWORD
+service_name = coci.service
 ```
 
 ### Running the Application
