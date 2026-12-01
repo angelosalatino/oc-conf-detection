@@ -320,6 +320,13 @@ Launch the Streamlit portal:
 streamlit run COCI.py
 ```
 
+or
+
+```bash
+# from terminal
+python -m streamlit run COCI.py
+```
+
 ---
 
 ## LLM Extraction Prompt
