@@ -17,3 +17,8 @@
   height: 50px;
   float: left;
 }
+
+/* Hide Admin page from the sidebar navigation menu (accessible directly via /Admin) */
+[data-testid="stSidebarNav"] li:has(a[href$="/Admin"]) {
+  display: none !important;
+}
