@@ -213,13 +213,7 @@ COCI includes a password-protected administration page (`pages/99_Admin.py`) tha
 
 * **Password Gate**: Authenticates against `[ADMIN] password` in `config.ini` using constant-time comparison (`hmac.compare_digest`).
 * **Database Inspector & Safe Delete**: Browse and filter all MongoDB records (`events` and `events_index`), inspect full `processed` JSON, provenance metadata (`filenames`, CFP counts/lengths, timestamps), and raw `llm-output` JSON, or permanently delete a record from both collections after typing its numeric ID to confirm.
-* **Service Control (Restart COCI)**: Displays live `systemctl is-active` status for `coci.service` and provides a confirmation-gated **🔄 Restart COCI Service** button.
-
-To enable the restart button on a Linux server without prompting for a password, add a tightly scoped `sudoers` rule (`sudo visudo -f /etc/sudoers.d/coci-restart`):
-```text
-<linux_user_running_coci> ALL=(root) NOPASSWD: /usr/bin/systemctl restart coci.service
-```
-*(Use `/bin/systemctl` if `which systemctl` prints `/bin/systemctl`.)*
+* **Service Control (Restart COCI)**: Displays live `systemctl is-active` status for `coci.service` and provides a confirmation-gated **🔄 Restart COCI Service** button. Because `coci.service` uses `Restart=always`, the button exits the Streamlit process cleanly so `systemd` automatically launches a fresh instance (~5 seconds) without requiring `sudo` or root privileges.
 
 ---
 

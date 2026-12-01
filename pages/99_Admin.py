@@ -248,41 +248,23 @@ with tab_service:
             st.warning(f"Could not query service status: {e}")
 
         st.warning(
-            f"**Caution:** Restarting `{service_name}` will briefly interrupt all active COCI sessions (~2–5 seconds) "
-            f"while Streamlit reloads Python modules and restarts."
+            f"**Caution:** Restarting `{service_name}` will terminate the current Streamlit process and let `systemd` "
+            f"(`Restart=always`) automatically relaunch it (~5 seconds). Active sessions will briefly reconnect."
         )
 
         confirm_restart = st.checkbox(f"I understand and want to restart `{service_name}` now.", key="confirm_restart_chk")
         if st.button("🔄 Restart COCI Service", type="primary", disabled=not confirm_restart):
-            try:
-                # Spawn the restart asynchronously so Streamlit can flush a response before SIGTERM
-                proc = subprocess.Popen(
-                    ["sudo", "-n", "systemctl", "restart", service_name],
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                    text=True
-                )
-                try:
-                    _, err = proc.communicate(timeout=2)
-                    if proc.returncode != 0:
-                        st.error(f"❌ Restart failed (exit code {proc.returncode}): `{err.strip()}`")
-                    else:
-                        st.success(f"✅ Restart command issued for `{service_name}`. Refresh this page in a few seconds.")
-                except subprocess.TimeoutExpired:
-                    st.success(f"✅ Restart triggered for `{service_name}`! The page will reconnect in a few seconds.")
-            except Exception as e:
-                st.error(f"❌ Failed to execute restart: {e}")
+            import threading
+            # Gracefully trigger a process exit after 1s so Streamlit flushes the message
+            # and systemd (Restart=always) cleanly relaunches the service without needing sudo.
+            threading.Timer(1.0, lambda: os._exit(0)).start()
+            st.success(f"✅ Restart triggered! `{service_name}` is shutting down and `systemd` will bring it back up in ~5 seconds. Refresh this page shortly.")
 
-    with st.expander("📋 One-time Linux server sudoers setup"):
+    with st.expander("ℹ️ How Service Restart Works"):
         st.markdown(
-            "For the button to run `sudo systemctl restart coci.service` without prompting for a password, "
-            "add a tightly scoped rule on your server using `sudo visudo -f /etc/sudoers.d/coci-restart`:"
-        )
-        st.code(
-            f"# Replace <coci_user> with the Linux user running Streamlit (check via `whoami`)\n"
-            f"<coci_user> ALL=(root) NOPASSWD: /usr/bin/systemctl restart {service_name}\n"
-            f"# (If `which systemctl` prints /bin/systemctl, use /bin/systemctl instead)",
-            language="text"
+            f"Because `{service_name}` is configured with `Restart=always` (`RestartSec=5`), clicking the button "
+            f"exits the running Streamlit process cleanly and lets `systemd` automatically start a fresh instance "
+            f"— no `sudo` or root privileges required."
         )
 
 st.write("")
