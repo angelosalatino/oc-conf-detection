@@ -228,25 +228,66 @@ with tab_service:
     st.subheader(f"🔄 Manage `{service_name}`")
     has_systemctl = shutil.which("systemctl") is not None
 
-    if not has_systemctl:
-        st.info("ℹ️ `systemctl` is not available on this machine (e.g., local macOS development). This control is active on your Linux server.")
-    else:
-        # Check current service status
+    def get_uptime_info(svc_name: str, use_systemd: bool) -> dict:
+        info = {"state": "local", "started_at": "—", "uptime": "—", "pid": str(os.getpid())}
         try:
-            status_proc = subprocess.run(
-                ["systemctl", "is-active", service_name],
-                capture_output=True,
-                text=True,
-                timeout=5
-            )
-            svc_state = status_proc.stdout.strip() or status_proc.stderr.strip() or "unknown"
-            if svc_state == "active":
-                st.success(f"🟢 Service `{service_name}` is currently **active**.")
-            else:
-                st.warning(f"🟡 Service `{service_name}` status: `{svc_state}`.")
-        except Exception as e:
-            st.warning(f"Could not query service status: {e}")
+            if use_systemd:
+                st_res = subprocess.run(
+                    ["systemctl", "is-active", svc_name],
+                    capture_output=True, text=True, timeout=5
+                )
+                info["state"] = st_res.stdout.strip() or st_res.stderr.strip() or "unknown"
 
+                ts_res = subprocess.run(
+                    ["systemctl", "show", svc_name, "--property=ActiveEnterTimestamp", "--value"],
+                    capture_output=True, text=True, timeout=5
+                )
+                ts_val = ts_res.stdout.strip()
+                if ts_val:
+                    info["started_at"] = ts_val
+
+                pid_res = subprocess.run(
+                    ["systemctl", "show", svc_name, "--property=MainPID", "--value"],
+                    capture_output=True, text=True, timeout=5
+                )
+                main_pid = pid_res.stdout.strip()
+                if main_pid and main_pid != "0":
+                    info["pid"] = main_pid
+
+            # Elapsed uptime & fallback start time from ps (works on both Linux and macOS)
+            if shutil.which("ps"):
+                et_res = subprocess.run(
+                    ["ps", "-o", "etime=", "-p", info["pid"]],
+                    capture_output=True, text=True, timeout=5
+                )
+                if et_res.returncode == 0 and et_res.stdout.strip():
+                    info["uptime"] = et_res.stdout.strip()
+                if info["started_at"] == "—":
+                    ls_res = subprocess.run(
+                        ["ps", "-o", "lstart=", "-p", info["pid"]],
+                        capture_output=True, text=True, timeout=5
+                    )
+                    if ls_res.returncode == 0 and ls_res.stdout.strip():
+                        info["started_at"] = ls_res.stdout.strip()
+        except Exception:
+            pass
+        return info
+
+    up = get_uptime_info(service_name, has_systemctl)
+    u1, u2, u3 = st.columns(3)
+    with u1:
+        state_display = "🟢 Active" if up["state"] == "active" else ("🟢 Running (local)" if up["state"] == "local" else f"🟡 {up['state']}")
+        st.metric("Service Status", state_display)
+    with u2:
+        st.metric("Uptime", up["uptime"], help="Elapsed time since the current COCI process started (format: [DD-]HH:MM:SS)")
+    with u3:
+        st.metric("Process PID", up["pid"])
+
+    st.caption(f"🕒 **Running since:** `{up['started_at']}`")
+
+    if not has_systemctl:
+        st.info("ℹ️ `systemctl` is not available on this machine (local macOS development). Restart control is active on your Linux server.")
+    else:
         st.warning(
             f"**Caution:** Restarting `{service_name}` will terminate the current Streamlit process and let `systemd` "
             f"(`Restart=always`) automatically relaunch it (~5 seconds). Active sessions will briefly reconnect."
