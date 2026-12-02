@@ -23,8 +23,8 @@ class LLMWrapper:
     - 'track_name': The specific role (e.g., 'General Chair', 'Program Chair') or the track they are associated with (e.g., 'Research Track', 'Demo Track'). If they are part of the general Program Committee, use 'Program Committee'.
 
     Extract:
-    - the event name and its acronym;
-    - the conference series;
+    - the event name and its acronym (NOTE: if the Call for Papers is for a specific track or sub-call of a conference — such as Research Track, Industry Track, Resources Track, In-Use Track, Posters & Demos, Doctoral Consortium, Ph.D. Symposium, or Tutorials — use the main conference name as 'event_name' and DO NOT append the track or sub-call name; record the track in each organiser's 'track_name' instead. Only use a workshop's own title when the CFP is for an independent, standalone workshop co-located with a parent conference);
+    - the conference series (without edition number, year, acronym, or any track/sub-call name);
     - any co-located events;
     - the year of the event;
     - the location of the event;
@@ -50,11 +50,11 @@ class LLMWrapper:
                 "properties": {
                   "event_name": {
                     "type": "string",
-                    "description": "Name of the workshop or conference. This identifies the extended name of the event."
+                    "description": "Full extended name of the conference or standalone workshop. If the CFP is for a specific track or sub-call of a conference (e.g., Research Track, Industry Track, Posters & Demos, Ph.D. Symposium, Doctoral Consortium, Tutorials), use the main conference name and do NOT include the track or sub-call name here."
                   },
                   "conference_series": {
                     "type": "string",
-                    "description": "This refers to the name of a conference series, which is a collection of events that happen on a regular basis. It's usually similar to the event_name property, but without the edition number or the year. Also it does not contain the event_acronym."
+                    "description": "The recurring conference or workshop series name. Must NOT contain the edition number, the year, the acronym, or any track/sub-call name (e.g., no 'Ph.D. Symposium', 'Industry Track', 'Posters and Demos', 'Doctoral Consortium', etc.)."
                   },
                   "event_acronym": {
                     "type": "string",
