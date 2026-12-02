@@ -74,7 +74,7 @@ except Exception as e:
     st.stop()
 
 st.markdown("<div id='top' style='height: 20px;'></div>", unsafe_allow_html=True)
-st.title("📊 Database Statistics & Insights")
+st.title("📊 Statistics & Insights")
 st.markdown("Overview of all conferences, organisers, topics, and external knowledge graph linkages recorded in the COCI database.")
 
 # Fetch events from MongoDB

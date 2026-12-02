@@ -57,7 +57,7 @@ st.markdown(
     * [3. Explore Events](#explore-events)
     * [4. Search Organiser](#search-organiser)
     * [5. Audit Researcher](#audit-researcher)
-    * [6. Database Statistics](#database-statistics)
+    * [6. Statistics](#statistics)
     * [7. System Status](#system-status)
     * [8. Writing a COCI-Friendly Call for Papers](#coci-friendly-call-for-papers)
     """,
@@ -149,9 +149,9 @@ st.markdown(
 st.write("")
 
 # Section 6
-st.subheader("6. Database Statistics", anchor="database-statistics")
+st.subheader("6. Statistics", anchor="statistics")
 st.markdown(
-    "The **Database Statistics** page provides a visual overview and analytics dashboard of all conferences, organisers, topics, and external links stored in the MongoDB database.\n\n"
+    "The **Statistics** page provides a visual overview and analytics dashboard of all conferences, organisers, topics, and external links stored in the MongoDB database.\n\n"
     "1. **Top-Level Metrics**: View summary counters for **Total Conferences**, **Unique Organisers**, **Conference Series**, and **Total Roles Assigned** across all indexed tracks.\n"
     "2. **Events & Series Charts**: Explore interactive bar charts showing the chronological distribution of **Events per Year** and the **Top Conference Series** in the database.\n"
     "3. **Organiser Demographics**: Inspect the **Most Frequent Organisers** table (listing affiliations, countries, number of events organised, and verification badges) alongside the **Top Organiser Countries** chart.\n"

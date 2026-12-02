@@ -59,7 +59,7 @@ st.markdown(
     * [5. Database Storage, Merging, and Reprocessing](#database-storage-and-parallel-call-for-papers)
     * [6. Search, Exploration, and Export Pipelines](#search-and-exploration-pipelines)
     * [7. Researcher Auditing Integrations](#researcher-auditing-integrations)
-    * [8. Database Statistics and Insights](#database-statistics-and-insights)
+    * [8. Statistics and Insights](#statistics-and-insights)
     * [9. System Status & API Monitoring](#system-status-and-api-monitoring)
     * [10. Rebranding COCI](#rebranding-coci)
     * [11. The Team](#the-team)
@@ -162,9 +162,9 @@ st.markdown(
 st.write("")
 
 # Section 8
-st.subheader("8. Database Statistics and Insights", anchor="database-statistics-and-insights")
+st.subheader("8. Statistics and Insights", anchor="statistics-and-insights")
 st.markdown(
-    "The **Database Statistics** module provides macro-level analytics across the entire COCI knowledge base:\n\n"
+    "The **Statistics** module provides macro-level analytics across the entire COCI knowledge base:\n\n"
     "* **Key Performance Metrics**: Tracks total indexed conferences, unique scholars, recurring conference series, and total committee/track roles assigned.\n"
     "* **Temporal & Series Distributions**: Visualises conference counts per year and highlights the most frequently indexed conference series.\n"
     "* **Organiser Demographics**: Ranks the most active conference organisers (with verification indicators) and charts the geographic distribution of organiser affiliations by country.\n"

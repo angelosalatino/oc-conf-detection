@@ -239,8 +239,8 @@ def main():
     with row3_col1:
         st.markdown(
             """
-            <a href="Database_Statistics" target="_self" class="coci-card card-stats">
-              <h3>Database Statistics</h3>
+            <a href="Statistics" target="_self" class="coci-card card-stats">
+              <h3>Statistics</h3>
               <p>
                 Explore database metrics, distribution of events per year, top series, organiser demographics, and external dataset linkages.
               </p>
