@@ -9,6 +9,38 @@ import pyalex
 from pyalex import Authors, Works
 from .conference import Conference
 
+
+@st.cache_data(ttl=60, show_spinner=False)
+def _get_sidebar_db_counts(mongo_uri: str, db_name: str):
+    try:
+        import pymongo
+        client = pymongo.MongoClient(mongo_uri, serverSelectionTimeoutMS=1500)
+        db = client[db_name]
+        cursor = db["events"].find(
+            {},
+            {
+                "_id": 1,
+                "processed.organisers.organiser_name": 1,
+                "processed.organisers.orcid": 1,
+                "processed.organisers.openalex_page": 1,
+            },
+        )
+        n_events = 0
+        unique_org_keys = set()
+        for doc in cursor:
+            n_events += 1
+            for org in doc.get("processed", {}).get("organisers", []):
+                name = str(org.get("organiser_name", "")).strip()
+                if not name:
+                    continue
+                orcid = str(org.get("orcid", "")).strip()
+                openalex = str(org.get("openalex_page", "")).strip()
+                unique_org_keys.add(orcid or openalex or name.lower())
+        return n_events, len(unique_org_keys)
+    except Exception:
+        return None
+
+
 class CoreVisualiser:
     def __init__(self):
         pass
@@ -16,36 +48,36 @@ class CoreVisualiser:
     def card(self, title: str, value: str = "", color: str = "#f0f2f6") -> None:
         st.html(f"""<div class="card text-center mb-3" style="background-color: {color};">
               <div class="card-body">
-                  <h4 class="card-title" style="padding: 0;">{title}</h4> 
+                  <h4 class="card-title" style="padding: 0;">{title}</h4>
                   <p class="card-text">{value}</p>
               </div>
             </div>
             """)
-            
+
     def card_w_l(self, title: str, value: str = "", link: str = "", link_text: str = "Visit", color: str = "#f0f2f6") -> None:
         image_url = ""
         if title == "DBLP": image_url = "assets/images/dblp_total.png"
         elif title == "AIDA Dashboard": image_url = "assets/images/AIDA-dashboard.png"
-        elif title == "ConfIDent": image_url = "assets/images/ConfIDent_TIB_Logo.png"        
+        elif title == "ConfIDent": image_url = "assets/images/ConfIDent_TIB_Logo.png"
         else: print(f"Error. Card creation requested with title {title}")
-        
+
         html_bit = f"""<div class="card text-center mb-3" style="background-color: {color};">
                  <div class="card-header">
                    <img class="logo" src={self.render_image(image_url)}/>
                  </div>
               <div class="card-body">
-                  <h4 class="card-title" style="padding: 0;">{title}</h4> 
+                  <h4 class="card-title" style="padding: 0;">{title}</h4>
                   <p class="card-text">{value}</p>
                   """
         if len(link) > 0:
             html_bit += f"""<a href="{link}" class="btn oc-btn" target="_blank">{link_text}</a>"""
-            
+
         html_bit += "</div></div>"
         st.write(html_bit, unsafe_allow_html=True)
 
     def remote(self, url: str) -> None:
         st.markdown(f'<link href="{url}" rel="stylesheet">', unsafe_allow_html=True)
-        
+
     def local(self, file_name: str) -> None:
         with open(file_name) as f:
             st.markdown(f'<style>{f.read()}</style>', unsafe_allow_html=True)
@@ -66,10 +98,50 @@ class CoreVisualiser:
             """ % image_string,
             unsafe_allow_html=True,
         )
-        
+        stats_html = ""
+        try:
+            cfg = st.session_state.get("config")
+            if cfg is not None:
+                storage_type = cfg.get("STORAGE", "type", fallback="file").split("#")[0].split(";")[0].strip().lower()
+                if storage_type in ["mongodb", "both"]:
+                    uri = cfg.get("MONGODB", "uri", fallback="mongodb://localhost:27017/")
+                    db_name = cfg.get("MONGODB", "db_name", fallback="coci")
+                    counts = _get_sidebar_db_counts(uri, db_name)
+                    if counts is not None:
+                        n_events, n_orgs = counts
+                        stats_html = (
+                            f'<p style="margin-top: 10px; margin-bottom: 0;">'
+                            f'Currently, <strong style="color: #183642;">{n_events:,}</strong> events are indexed in COCI, '
+                            f'and <strong style="color: #183642;">{n_orgs:,}</strong> unique organisers.'
+                            f'</p>'
+                        )
+        except Exception:
+            pass
+
+        st.markdown(
+            f"""
+            <div style="
+                margin-top: 8px;
+                padding-top: 6px;
+                font-size: 14px;
+                line-height: 1.55;
+                color: #5a6b75;
+            ">
+                <p style="margin: 0;">
+                    <strong style="color: #183642;">COCI</strong>
+                    <em>(Conference Organisers and Content Identifier)</em> uses AI and scholarly registries
+                    to extract, explore, and audit conference metadata, topics, and organising committees
+                    from Calls for Papers.
+                </p>
+                {stats_html}
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
     def add_header(self, text: str, level: int = 2):
         st.markdown(f"<h{level}>{text}</h{level}>", unsafe_allow_html=True)
-        
+
     def render_image(self, filepath: str) -> str:
         mime_type = filepath.split('.')[-1:][0].lower()
         with open(filepath, "rb") as f:
@@ -104,7 +176,7 @@ class CoreVisualiser:
             z-index: 999999;
         }}
         .custom-footer img {{
-            height: 50px;       
+            height: 50px;
             object-fit: contain;
         }}
         /* Hide Streamlit default footer so it doesn't overlap */
@@ -240,14 +312,14 @@ class ConferenceVisualiser(CoreVisualiser):
     def display_main(self, conf: Conference, filename: str = None, storage = None) -> None:
         organisers_data = conf.organisers.to_dict() if conf.organisers else []
         organisers_df = pd.DataFrame.from_dict(organisers_data)
-        
+
         expected_columns = [
             "organiser_name", "openalex_name", "openalex_page", "orcid",
             "organiser_affiliation", "affiliation_ror", "organiser_country",
             "h_index", "track_name", "verified"
         ]
         organisers_df = organisers_df.reindex(columns=expected_columns)
-        
+
         organisers_df = organisers_df.rename(columns={"organiser_name": "Name",
                                             "organiser_affiliation": "Affiliation",
                                             "organiser_country": "Country",
@@ -258,10 +330,10 @@ class ConferenceVisualiser(CoreVisualiser):
                                             "openalex_name": "OpenAlex Name",
                                             "h_index": "h-index"
                                             })
-        
+
         if "h-index" in organisers_df.columns:
             organisers_df["h-index"] = pd.to_numeric(organisers_df["h-index"], errors="coerce")
-        
+
         if "Country" in organisers_df.columns:
             try:
                 import country_converter as coco
@@ -275,7 +347,7 @@ class ConferenceVisualiser(CoreVisualiser):
                 organisers_df["Country"] = organisers_df["Country"].apply(standardize_country_val)
             except Exception:
                 pass
-        
+
         def check_series(x):
             for i in x:
                 if isinstance(i, bool) and i is True:
@@ -288,7 +360,7 @@ class ConferenceVisualiser(CoreVisualiser):
         organisers_df = organisers_df[final_list_columns[final_list_columns==True].index]
         if not organisers_df.empty:
             organisers_df.index = range(1, len(organisers_df) + 1)
-        
+
         conf_info = dict()
         conf_info["Event"] = conf.name
         conf_info["Acronym"] = conf.acronym
@@ -300,7 +372,7 @@ class ConferenceVisualiser(CoreVisualiser):
         if conf.confident: conf_info["ConfIDent url"] = conf.confident.get('url', '')
 
         conf_info_df = pd.DataFrame(conf_info.items(), columns=['Info', 'Value'])
-        
+
         description = ""
         if len(conf.series) > 0:
             import urllib.parse
@@ -316,14 +388,14 @@ class ConferenceVisualiser(CoreVisualiser):
             description += f"<br> held in {conf.location}"
         if len(conf.year) > 0:
             description += f" ({conf.year} edition)"
-        
+
         self.card(conf.name, description)
-        
+
         organisers_mod = organisers_df.copy(deep=True)
         if 'verified' in organisers_mod:
             organisers_mod.loc[organisers_mod['verified'] == True, 'Affiliation'] = organisers_mod['Affiliation'] + ' ✪'
             organisers_mod = organisers_mod.drop(columns=['verified'])
-        
+
         conf_key = filename or getattr(conf, 'acronym', 'default') or 'default'
         audit_state_key = f"audit_results_{conf_key}"
         h_index_state_key = f"h_index_results_{conf_key}"
@@ -363,7 +435,7 @@ class ConferenceVisualiser(CoreVisualiser):
                     return "—"
                 rw = entry.get("rw", "➖")
                 pb = entry.get("pb", "➖")
-                
+
                 # If OpenAlex Profile is available, format as LinkColumn cell with fragment #emoji emoji 🔗
                 if openalex and openalex.startswith("http"):
                     import urllib.parse
@@ -397,7 +469,7 @@ class ConferenceVisualiser(CoreVisualiser):
             self.add_header("Organisers")
         with toggle_col:
             comprehensive_view = st.toggle("Comprehensive view", value=False, key=f"org_toggle_{conf_key}")
-        
+
         if organisers_mod.empty:
             st.write("No organisers found.")
         else:
@@ -605,9 +677,9 @@ class ConferenceVisualiser(CoreVisualiser):
                     name = str(row.get("Name", "")).strip()
                     openalex_url = str(row.get("OpenAlex Profile", "")).strip() if "OpenAlex Profile" in row else ""
                     orcid = str(row.get("ORCID", "")).strip() if "ORCID" in row else ""
-                    
+
                     progress_text.text(f"Auditing organiser {idx + 1} of {total_orgs}: {name}...")
-                    
+
                     if not openalex_url or not openalex_url.startswith("http"):
                         status_entry = {"rw": "➖", "pb": "➖"}
                     else:
@@ -708,7 +780,7 @@ class ConferenceVisualiser(CoreVisualiser):
                 progress_bar.empty()
                 st.session_state[audit_state_key] = results_map
                 st.rerun()
-        
+
         self.add_header("Conference on External Indexes")
         dfColumns = st.columns(3)
         with dfColumns[0]:
@@ -728,18 +800,18 @@ class ConferenceVisualiser(CoreVisualiser):
                 self.card_w_l("ConfIDent", "No information found on ConfIDent database about this conference.")
 
         self.display_topics(conf, filename, storage)
-        
+
         st.divider()
         buffer = BytesIO()
         export_file = conf.name or "conference_data"
-        
+
         # Prepare enhanced Organisers sheet
         export_orgs = organisers_df.copy(deep=True)
         # Rename or ensure clean columns
         if 'verified' in export_orgs.columns:
             export_orgs['Verified Affiliation'] = export_orgs['verified'].apply(lambda x: "Yes" if x is True else "No")
             export_orgs = export_orgs.drop(columns=['verified'])
-        
+
         # If audit results exist in session state, add RetractionWatch and PubPeer columns
         if audit_dict is not None:
             rw_list = []
@@ -802,7 +874,7 @@ class ConferenceVisualiser(CoreVisualiser):
 
         with pd.ExcelWriter(buffer, engine='xlsxwriter') as writer:
             workbook = writer.book
-            
+
             # Header formatting: Dark blue #183642 with white text
             header_format = workbook.add_format({
                 'bold': True,
@@ -854,7 +926,7 @@ class ConferenceVisualiser(CoreVisualiser):
                 ws_tracks = writer.sheets['Tracks']
                 ws_tracks.set_row(0, 24, header_format)
                 ws_tracks.set_column('A:A', 35, cell_format)
-            
+
         st.download_button(
             label="Download data as Excel",
             data=buffer.getvalue(),
@@ -866,16 +938,16 @@ class ConferenceVisualiser(CoreVisualiser):
     @st.fragment
     def display_topics(self, conf: Conference, filename: str = None, storage = None) -> None:
         if conf.topics and conf.topics.enhanced_topics:
-            st.divider()      
+            st.divider()
             self.add_header("Topics of Interest")
-            
+
             col1, col2 = st.columns([5, 1], vertical_alignment="bottom")
             with col1:
                 new_threshold = st.slider("Similarity Threshold (higher is stricter)", min_value=0.0, max_value=1.0, value=conf.topics.preferred_threshold, step=0.05)
-            
+
             with st.spinner("Recomputing topic matches..."):
                 conf.topics.match_openalex_topics(sim_threshold=new_threshold)
-                
+
             with col2:
                 if st.button("Save this setting!", width="stretch"):
                     conf.topics.preferred_threshold = new_threshold
@@ -883,7 +955,7 @@ class ConferenceVisualiser(CoreVisualiser):
                         loaded_data = storage.load(filename)
                         storage.save(filename, conf.to_dict(), loaded_data.get("llm-output"))
                         st.toast("Settings saved successfully!", icon="✅")
-            
+
             for topic, openalex_topics in conf.topics.enhanced_topics.items():
                 line = f"* {topic}"
                 if len(openalex_topics) > 0:
@@ -897,7 +969,7 @@ class ConferenceVisualiser(CoreVisualiser):
 
     def display_cfp_tab(self, cfp_text: str, filename: str = "", storage = None, processed_at: str = None, all_cfps: list = None, all_filenames: list = None) -> None:
         """
-        Renders the Call for Papers tab with processing timestamp metadata, 
+        Renders the Call for Papers tab with processing timestamp metadata,
         an interactive in-place re-run button with processing mode options, and all merged CFP HTML documents.
         """
         from classes.call_for_paper import CallForPaper
@@ -1079,8 +1151,8 @@ class ConferenceVisualiser(CoreVisualiser):
                                     conf = merged_conf
                             else:
                                 conf, llm_result = orchestrator.process(
-                                    active_cfp, 
-                                    progress_callback=update_progress, 
+                                    active_cfp,
+                                    progress_callback=update_progress,
                                     cached_llm_result=cached_llm_result
                                 )
                                 progress_placeholder.empty()
