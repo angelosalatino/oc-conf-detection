@@ -165,6 +165,14 @@ def get_all_series(mongo_uri, database_name):
     return series_list
 
 
+# Support direct deep-linking to a specific event by ID (e.g. ?event_id=42 from Batch Upload)
+param_event_id = st.query_params.get("event_id", "")
+if param_event_id and 'selected_event_id' not in st.session_state:
+    try:
+        st.session_state['selected_event_id'] = int(param_event_id)
+    except ValueError:
+        pass
+
 # Support direct deep-linking to a co-located target (searches both conference series and event names)
 param_colocated = st.query_params.get("colocated", "")
 if param_colocated and 'selected_colocated' not in st.session_state and 'selected_event_id' not in st.session_state:
@@ -191,10 +199,14 @@ if 'selected_event_id' in st.session_state:
         st.error(f"Event with ID {selected_id} not found in the database.")
         if st.button(back_label):
             del st.session_state['selected_event_id']
+            if "event_id" in st.query_params:
+                del st.query_params["event_id"]
             st.rerun()
     else:
         if st.button(back_label, type="secondary"):
             del st.session_state['selected_event_id']
+            if "event_id" in st.query_params:
+                del st.query_params["event_id"]
             st.rerun()
 
         st.divider()
@@ -757,7 +769,7 @@ else:
                         info_col, btn_col = st.columns([5, 1], vertical_alignment="center")
                         with info_col:
                             st.markdown(f"#### {name}{similarity_badge}")
-                            if series and series != name:
+                            if series:
                                 st.markdown(f"**Series**: {series}")
                             if match_reason:
                                 st.markdown(f"💡 {match_reason}")

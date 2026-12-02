@@ -279,7 +279,7 @@ elif 'selected_organiser_key' in st.session_state:
                     ev_col, btn_col = st.columns([5, 1], vertical_alignment="center")
                     with ev_col:
                         st.markdown(f"#### {ev_name} ({ev_year})")
-                        if ev_series and ev_series != ev_name:
+                        if ev_series:
                             st.markdown(f"**Series**: {ev_series}")
                         st.markdown(f"**ID / Index**: {ev_idx}")
                     with btn_col:

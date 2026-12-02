@@ -68,6 +68,7 @@ def _strip_transient_fields(data: dict) -> dict:
 class StorageToFile:
     def __init__(self, dest_folder: str):
         self.dest_folder = dest_folder
+        self.last_saved_index = None
 
     def _get_path(self, filename: str) -> Path:
         cut_filename = Path(filename).stem
@@ -281,6 +282,7 @@ class StorageToMongo:
         self.db = self.client[db_name]
         self.events = self.db["events"]
         self.events_index = self.db["events_index"]
+        self.last_saved_index = None
 
     def is_processed(self, filename: str) -> bool:
         """Check if the conference file has already been processed."""
@@ -306,11 +308,14 @@ class StorageToMongo:
             if cfps:
                 cfp_text = cfps[0]
 
-        # Construct standard dict with "llm-output", "processed", "cfp_text", and timestamps
+        # Construct standard dict with "index", "llm-output", "processed", "cfp_text", "filenames", "cfps", and timestamps
         return {
+            "index": doc.get("index") or doc.get("_id"),
             "llm-output": doc.get("llm-output", {}),
             "processed": doc.get("processed", {}),
             "cfp_text": cfp_text,
+            "filenames": filenames,
+            "cfps": cfps if isinstance(cfps, list) else ([cfp_text] if cfp_text else []),
             "created_at": doc.get("created_at"),
             "processed_at": doc.get("processed_at")
         }
@@ -535,6 +540,7 @@ class StorageToMongo:
                         "processed_at": now_iso
                     }
                 )
+                self.last_saved_index = idx
                 return merged_processed
             else:
                 # Fallback if events_index doc exists but events doc is missing
@@ -549,6 +555,7 @@ class StorageToMongo:
                     "created_at": now_iso,
                     "processed_at": now_iso
                 })
+                self.last_saved_index = idx
                 return conf_dict
         else:
             # Generate new progressive index
@@ -576,6 +583,7 @@ class StorageToMongo:
                 "created_at": now_iso,
                 "processed_at": now_iso
             })
+            self.last_saved_index = new_idx
             return conf_dict
 
 
@@ -583,6 +591,7 @@ class StorageToBoth:
     def __init__(self, dest_folder: str, uri: str, db_name: str):
         self.file_storage = StorageToFile(dest_folder)
         self.mongo_storage = StorageToMongo(uri, db_name)
+        self.last_saved_index = None
 
     def is_processed(self, filename: str) -> bool:
         """Check if the conference file has already been processed in either file storage or MongoDB."""
@@ -602,7 +611,9 @@ class StorageToBoth:
     def save(self, filename: str, conf_dict: dict, llm_output: dict, cfp_text: str = None, target_index: int = None, force_new: bool = False):
         """Save both the raw LLM output and the fully processed conference data to both file storage and MongoDB."""
         self.file_storage.save(filename, conf_dict, llm_output, cfp_text, target_index=target_index, force_new=force_new)
-        return self.mongo_storage.save(filename, conf_dict, llm_output, cfp_text, target_index=target_index, force_new=force_new)
+        res = self.mongo_storage.save(filename, conf_dict, llm_output, cfp_text, target_index=target_index, force_new=force_new)
+        self.last_saved_index = self.mongo_storage.last_saved_index
+        return res
 
 
 # Aliases as requested
