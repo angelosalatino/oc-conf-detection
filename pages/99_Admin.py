@@ -121,13 +121,17 @@ with tab_db:
                 "processed.organisers": 1,
             }).sort([("_id", -1)]))
 
-            m1, m2, m3 = st.columns(3)
+            m1, m2, m3, m_refresh = st.columns([2, 2, 2, 1], vertical_alignment="center")
             with m1:
                 st.metric("Events (`events`)", len(all_docs))
             with m2:
                 st.metric("Index Entries (`events_index`)", idx_coll.count_documents({}))
             with m3:
                 st.metric("Database", db_name)
+            with m_refresh:
+                if st.button("🔄 Refresh", key="btn_refresh_db_inspector", type="secondary", width="stretch"):
+                    st.cache_data.clear()
+                    st.rerun()
 
             if not all_docs:
                 st.info("No records found in the `events` collection.")
