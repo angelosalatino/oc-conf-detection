@@ -10,6 +10,7 @@ import pymongo
 import streamlit as st
 
 from classes.visualiser import CoreVisualiser
+from classes.storage import merge_event_data
 
 # Ensure configuration is loaded (always re-read config.ini so newly added [ADMIN] keys are picked up)
 config = configparser.ConfigParser()
@@ -80,7 +81,11 @@ with logout_col:
         st.session_state['admin_authenticated'] = False
         st.rerun()
 
-tab_db, tab_service = st.tabs(["**🗄️ Database Inspector & Delete**", "**🔄 Service Control (Restart)**"])
+tab_db, tab_merge, tab_service = st.tabs([
+    "**🗄️ Database Inspector & Delete**",
+    "**🔗 Merge Two Events**",
+    "**🔄 Service Control (Restart)**"
+])
 
 # ================= TAB 1: DATABASE INSPECTOR & DELETE =================
 with tab_db:
@@ -223,7 +228,175 @@ with tab_db:
                         )
                         st.rerun()
 
-# ================= TAB 2: SERVICE CONTROL (RESTART) =================
+# ================= TAB 2: MERGE TWO EVENTS =================
+with tab_merge:
+    st.subheader("🔗 Merge Two Events")
+    st.markdown(
+        "Combine a duplicate or track-specific **Source Event** into a **Target Event**. "
+        "All organisers (track-aware), topics, external registry links, filenames, and Call for Papers texts are merged into the Target Event, "
+        "and the Source Event is removed from both `events` and `events_index`."
+    )
+    st.info(
+        "ℹ️ **Which metadata is kept?** The **Target Event** always takes precedence for `event_name`, `conference_series`, "
+        "`event_acronym`, `year`, `location`, and `colocated_with` (Source only fills in fields that are empty in Target). "
+        "Always choose the event with the **correct name/series** as **📥 Target**, and the duplicate/hallucinated one as **📤 Source**."
+    )
+
+    m_storage_type = config.get('STORAGE', 'type', fallback='file').split('#')[0].split(';')[0].strip()
+    m_uri = config.get('MONGODB', 'uri', fallback='mongodb://localhost:27017/')
+    m_db_name = config.get('MONGODB', 'db_name', fallback='coci')
+
+    if m_storage_type not in ['mongodb', 'both']:
+        st.warning(f"⚠️ MongoDB is currently disabled (`type = {m_storage_type}` in `config.ini`).")
+    else:
+        try:
+            m_client = pymongo.MongoClient(m_uri, serverSelectionTimeoutMS=3000)
+            m_client.server_info()
+            m_db = m_client[m_db_name]
+        except Exception as e:
+            st.error(f"❌ Could not connect to MongoDB at `{m_uri}`: {e}")
+            m_db = None
+
+        if m_db is not None:
+            m_events_coll = m_db["events"]
+            m_idx_coll = m_db["events_index"]
+            m_docs = list(m_events_coll.find({}, {
+                "_id": 1,
+                "filenames": 1,
+                "cfps": 1,
+                "processed.event_name": 1,
+                "processed.conference_series": 1,
+                "processed.year": 1,
+                "processed.location": 1,
+                "processed.organisers": 1,
+            }).sort([("_id", -1)]))
+
+            if len(m_docs) < 2:
+                st.info("At least 2 events are needed in MongoDB to perform a merge.")
+            else:
+                m_options = {
+                    f"[{d['_id']}] {d.get('processed', {}).get('event_name', 'Unknown')} ({d.get('processed', {}).get('year', '')}) — {len(d.get('processed', {}).get('organisers', []))} orgs": d["_id"]
+                    for d in m_docs
+                }
+                opt_labels = list(m_options.keys())
+
+                sel_col1, sel_col2 = st.columns(2)
+                with sel_col1:
+                    src_label = st.selectbox(
+                        "📤 Source Event (will be merged & deleted)",
+                        options=opt_labels,
+                        index=0,
+                        key="merge_src_select"
+                    )
+                with sel_col2:
+                    tgt_label = st.selectbox(
+                        "📥 Target Event (will be kept & enriched)",
+                        options=opt_labels,
+                        index=min(1, len(opt_labels) - 1),
+                        key="merge_tgt_select"
+                    )
+
+                src_id = m_options[src_label]
+                tgt_id = m_options[tgt_label]
+
+                if src_id == tgt_id:
+                    st.warning("⚠️ Please select two **different** events to merge.")
+                else:
+                    src_doc = m_events_coll.find_one({"_id": src_id})
+                    tgt_doc = m_events_coll.find_one({"_id": tgt_id})
+
+                    if src_doc and tgt_doc:
+                        src_p = src_doc.get("processed", {})
+                        tgt_p = tgt_doc.get("processed", {})
+
+                        # Side-by-side preview
+                        prev_col1, prev_col2 = st.columns(2)
+                        with prev_col1:
+                            with st.container(border=True):
+                                st.markdown(f"##### 📤 Source `[_id = {src_id}]` *(will be deleted)*")
+                                st.markdown(f"**Name:** {src_p.get('event_name', '—')}")
+                                st.markdown(f"**Series:** {src_p.get('conference_series', '—')} | **Year:** {src_p.get('year', '—')}")
+                                st.markdown(f"**Location:** {src_p.get('location', '—')}")
+                                st.markdown(f"**Organisers:** {len(src_p.get('organisers', []))} | **CFPs:** {len(src_doc.get('cfps', []))}")
+                                st.caption(f"Files: {', '.join(src_doc.get('filenames', []))}")
+                        with prev_col2:
+                            with st.container(border=True):
+                                st.markdown(f"##### 📥 Target `[_id = {tgt_id}]` *(will be kept)*")
+                                st.markdown(f"**Name:** {tgt_p.get('event_name', '—')}")
+                                st.markdown(f"**Series:** {tgt_p.get('conference_series', '—')} | **Year:** {tgt_p.get('year', '—')}")
+                                st.markdown(f"**Location:** {tgt_p.get('location', '—')}")
+                                st.markdown(f"**Organisers:** {len(tgt_p.get('organisers', []))} | **CFPs:** {len(tgt_doc.get('cfps', []))}")
+                                st.caption(f"Files: {', '.join(tgt_doc.get('filenames', []))}")
+
+                        st.warning(
+                            f"**Confirm Merge:** This will merge all organisers, topics, external links, and CFPs from "
+                            f"**`[{src_id}] {src_p.get('event_name', '')}`** into **`[{tgt_id}] {tgt_p.get('event_name', '')}`**, "
+                            f"and permanently delete **`[{src_id}]`**."
+                        )
+
+                        confirm_merge = st.checkbox(
+                            f"I confirm merging [{src_id}] into [{tgt_id}] and deleting [{src_id}].",
+                            key=f"confirm_merge_{src_id}_{tgt_id}"
+                        )
+
+                        if st.button("🔗 Merge Source into Target", type="primary", disabled=not confirm_merge):
+                            import datetime
+                            now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+                            merged_processed = merge_event_data(tgt_doc.get("processed", {}), src_doc.get("processed", {}))
+                            merged_llm = merge_event_data(tgt_doc.get("llm-output", {}), src_doc.get("llm-output", {}))
+
+                            # Merge parallel filenames & cfps arrays while preserving all distinct CFPs
+                            tgt_fnames = list(tgt_doc.get("filenames", []))
+                            tgt_cfps = list(tgt_doc.get("cfps", [])) if isinstance(tgt_doc.get("cfps"), list) else []
+                            while len(tgt_cfps) < len(tgt_fnames):
+                                tgt_cfps.append("")
+
+                            src_fnames = list(src_doc.get("filenames", []))
+                            src_cfps = list(src_doc.get("cfps", [])) if isinstance(src_doc.get("cfps"), list) else []
+                            while len(src_cfps) < len(src_fnames):
+                                src_cfps.append("")
+
+                            for sf, sc in zip(src_fnames, src_cfps):
+                                norm_sc = " ".join(str(sc or "").split())
+                                already_present = bool(norm_sc) and any(
+                                    " ".join(str(tc or "").split()) == norm_sc for tc in tgt_cfps
+                                )
+                                if already_present:
+                                    continue
+                                unique_sf = sf
+                                if unique_sf in tgt_fnames:
+                                    counter = 2
+                                    while f"{sf}_{counter}" in tgt_fnames:
+                                        counter += 1
+                                    unique_sf = f"{sf}_{counter}"
+                                tgt_fnames.append(unique_sf)
+                                tgt_cfps.append(sc)
+
+                            m_events_coll.replace_one(
+                                {"_id": tgt_id},
+                                {
+                                    "_id": tgt_id,
+                                    "index": tgt_id,
+                                    "filenames": tgt_fnames,
+                                    "cfps": tgt_cfps,
+                                    "llm-output": merged_llm,
+                                    "processed": merged_processed,
+                                    "created_at": tgt_doc.get("created_at") or now_iso,
+                                    "processed_at": now_iso,
+                                }
+                            )
+                            m_events_coll.delete_one({"_id": src_id})
+                            m_idx_coll.delete_one({"index": src_id})
+                            st.cache_data.clear()
+                            st.toast(
+                                f"Merged [{src_id}] into [{tgt_id}] ({merged_processed.get('event_name', '')}) and removed [{src_id}]!",
+                                icon="🔗",
+                                duration=8
+                            )
+                            st.rerun()
+
+# ================= TAB 3: SERVICE CONTROL (RESTART) =================
 with tab_service:
     st.subheader(f"🔄 Manage `{service_name}`")
     has_systemctl = shutil.which("systemctl") is not None
