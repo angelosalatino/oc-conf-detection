@@ -123,6 +123,117 @@ class CoreVisualiser:
         </div>
         """
         st.markdown(footer, unsafe_allow_html=True)
+        self.render_settings_menu()
+
+    def render_settings_menu(self):
+        menu_html = """
+        <style>
+        .coci-settings-wrap {
+            position: fixed;
+            top: 64px;
+            right: 24px;
+            z-index: 999998;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        .coci-settings-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid #d5dfe5;
+            box-shadow: 0 2px 8px rgba(24, 54, 66, 0.10);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: #183642;
+            transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+            outline: none;
+        }
+        .coci-settings-btn svg {
+            width: 19px;
+            height: 19px;
+            transition: transform 0.35s ease;
+        }
+        .coci-settings-wrap:hover .coci-settings-btn,
+        .coci-settings-wrap:focus-within .coci-settings-btn {
+            background: #183642;
+            border-color: #183642;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(24, 54, 66, 0.22);
+        }
+        .coci-settings-wrap:hover .coci-settings-btn svg,
+        .coci-settings-wrap:focus-within .coci-settings-btn svg {
+            transform: rotate(45deg);
+        }
+        .coci-settings-popover-bridge {
+            position: absolute;
+            top: 38px;
+            right: 0;
+            padding-top: 8px;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-4px);
+            transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+            pointer-events: none;
+        }
+        .coci-settings-wrap:hover .coci-settings-popover-bridge,
+        .coci-settings-wrap:focus-within .coci-settings-popover-bridge {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+        .coci-settings-popover {
+            min-width: 175px;
+            background: #ffffff;
+            border: 1px solid #dce4e8;
+            border-radius: 10px;
+            box-shadow: 0 8px 24px rgba(24, 54, 66, 0.14);
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .coci-settings-item {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 8px 12px;
+            border-radius: 7px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #183642 !important;
+            text-decoration: none !important;
+            transition: background 0.15s ease, color 0.15s ease;
+            white-space: nowrap;
+        }
+        .coci-settings-item:hover {
+            background: #edf3f6;
+            color: #183642 !important;
+            text-decoration: none !important;
+        }
+        </style>
+        <div class="coci-settings-wrap">
+            <div class="coci-settings-btn" tabindex="0" title="Settings & System" aria-label="Settings & System">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+            </div>
+            <div class="coci-settings-popover-bridge">
+                <div class="coci-settings-popover">
+                    <a href="Status" target="_self" class="coci-settings-item">
+                        <span>📡</span><span>System Status</span>
+                    </a>
+                    <a href="Admin" target="_self" class="coci-settings-item">
+                        <span>🛠️</span><span>Admin</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+        """
+        st.markdown(menu_html, unsafe_allow_html=True)
 
 
 class ConferenceVisualiser(CoreVisualiser):

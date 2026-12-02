@@ -18,7 +18,8 @@
   float: left;
 }
 
-/* Hide Admin page from the sidebar navigation menu (accessible directly via /Admin) */
-[data-testid="stSidebarNav"] li:has(a[href$="/Admin"]) {
+/* Hide Admin and Status pages from the sidebar navigation menu (accessible via the top-right settings menu or direct URL) */
+[data-testid="stSidebarNav"] li:has(a[href$="/Admin"]),
+[data-testid="stSidebarNav"] li:has(a[href$="/Status"]) {
   display: none !important;
 }
