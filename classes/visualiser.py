@@ -215,8 +215,31 @@ class ConferenceVisualiser(CoreVisualiser):
         
         conf_key = filename or getattr(conf, 'acronym', 'default') or 'default'
         audit_state_key = f"audit_results_{conf_key}"
+        h_index_state_key = f"h_index_results_{conf_key}"
         if audit_state_key not in st.session_state:
             st.session_state[audit_state_key] = None
+        if h_index_state_key not in st.session_state:
+            st.session_state[h_index_state_key] = None
+
+        h_index_dict = st.session_state[h_index_state_key]
+        if h_index_dict is not None:
+            def get_cached_h_index(row):
+                existing = row.get("h-index") if "h-index" in row else None
+                if pd.notnull(existing) and str(existing).strip() != "":
+                    return existing
+                name = str(row.get("Name", "")).strip()
+                openalex = str(row.get("OpenAlex Profile", "")).strip().rstrip("/") if "OpenAlex Profile" in row else ""
+                short_id = openalex.split("/")[-1] if openalex else ""
+                val = h_index_dict.get(openalex)
+                if val is None and short_id:
+                    val = h_index_dict.get(short_id)
+                if val is None:
+                    val = h_index_dict.get(name)
+                return val if val is not None else existing
+
+            fetched_h_col = pd.to_numeric(organisers_mod.apply(get_cached_h_index, axis=1), errors="coerce")
+            if fetched_h_col.notna().any():
+                organisers_mod["h-index"] = fetched_h_col
 
         audit_dict = st.session_state[audit_state_key]
         if audit_dict is not None:
@@ -382,15 +405,81 @@ class ConferenceVisualiser(CoreVisualiser):
                     width=1920
                 )
 
-            # Audit Organisers action under the dataframe
-            audit_btn_col, info_btn_col = st.columns([1, 4], vertical_alignment="center")
-            with audit_btn_col:
-                run_audit = st.button("Audit Organisers", key=f"btn_audit_orgs_{conf_key}", type="primary", width="stretch")
-            with info_btn_col:
-                if audit_dict is not None:
-                    st.caption("ℹ️ Audit complete (publication DOIs & h-index fetched from OpenAlex). **RW** (RetractionWatch: ✅ passed / ⚠️ retracted), **PB** (PubPeer: ✅ passed / 💬 comments found).")
-                else:
-                    st.caption("Fetches publication DOIs (and live h-index) from OpenAlex for all mapped organisers and audits them against the RetractionWatch database and PubPeer post-publication peer review.")
+            # Get h-index action (before Audit Organisers)
+            has_any_openalex = (
+                "OpenAlex Profile" in organisers_mod.columns
+                and organisers_mod["OpenAlex Profile"].dropna().astype(str).str.startswith("http").any()
+            )
+            all_h_loaded = False
+            if has_any_openalex and "h-index" in organisers_mod.columns:
+                oa_mask = organisers_mod["OpenAlex Profile"].dropna().astype(str).str.startswith("http")
+                mapped_indices = oa_mask[oa_mask].index
+                if len(mapped_indices) > 0 and organisers_mod.loc[mapped_indices, "h-index"].notna().all():
+                    all_h_loaded = True
+
+            # Action buttons (Get h-index & Audit Organisers) on the same line with info icon at the end
+            h_help_text = (
+                "Live **h-index** values retrieved from **OpenAlex** (not saved to the database; reused automatically if you run Audit Organisers)."
+                if all_h_loaded
+                else (
+                    "Fetch live **h-index** values from **OpenAlex** for all mapped organisers (single batch request; not saved to the database)."
+                    if has_any_openalex
+                    else "No organisers are mapped to OpenAlex profiles for h-index lookup."
+                )
+            )
+            audit_help_text = (
+                "Audit complete (publication DOIs & h-index fetched from OpenAlex). **RW** (RetractionWatch: ✅ passed / ⚠️ retracted), **PB** (PubPeer: ✅ passed / 💬 comments found)."
+                if audit_dict is not None
+                else "Fetches publication DOIs (and live h-index if not already fetched) from OpenAlex for all mapped organisers and audits them against the RetractionWatch database and PubPeer post-publication peer review."
+            )
+            combined_info_md = f"**Get h-index:** {h_help_text}\n\n**Audit Organisers:** {audit_help_text}"
+
+            with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+                run_get_h_index = st.button(
+                    "Get h-index",
+                    key=f"btn_get_h_index_{conf_key}",
+                    type="primary",
+                    width="content",
+                    disabled=(not has_any_openalex) or all_h_loaded
+                )
+                run_audit = st.button(
+                    "Audit Organisers",
+                    key=f"btn_audit_orgs_{conf_key}",
+                    type="primary",
+                    width="content"
+                )
+                st.button(
+                    "",
+                    key=f"btn_org_actions_info_{conf_key}",
+                    icon=":material/info:",
+                    type="tertiary",
+                    help=combined_info_md,
+                    width="content"
+                )
+
+            if run_get_h_index:
+                from classes.openalex_wrapper import OpenAlexWrapper
+                openalex_api = st.session_state.get('config', {}).get('OPENALEX', 'openalex_api', fallback='') if 'config' in st.session_state else ''
+                with st.spinner("Fetching live h-index values from OpenAlex..."):
+                    temp_orgs = []
+                    for _, row in organisers_mod.iterrows():
+                        temp_orgs.append({
+                            "organiser_name": str(row.get("Name", "")).strip(),
+                            "openalex_page": str(row.get("OpenAlex Profile", "")).strip() if "OpenAlex Profile" in row and pd.notnull(row.get("OpenAlex Profile")) else "",
+                            "h_index": row.get("h-index") if ("h-index" in row and pd.notnull(row.get("h-index"))) else None,
+                        })
+                    OpenAlexWrapper.populate_missing_h_indices(temp_orgs, openalex_api=openalex_api)
+                    h_map = dict(h_index_dict) if isinstance(h_index_dict, dict) else {}
+                    for o in temp_orgs:
+                        if o.get("h_index") is not None:
+                            oa_url = o["openalex_page"].rstrip("/")
+                            if oa_url:
+                                h_map[oa_url] = o["h_index"]
+                                h_map[oa_url.split("/")[-1]] = o["h_index"]
+                            if o["organiser_name"]:
+                                h_map[o["organiser_name"]] = o["h_index"]
+                    st.session_state[h_index_state_key] = h_map
+                st.rerun()
 
             if run_audit:
                 results_map = {}
@@ -413,14 +502,24 @@ class ConferenceVisualiser(CoreVisualiser):
                     else:
                         author_id = openalex_url.split("/")[-1].strip()
                         try:
-                            # 0. Fetch author summary_stats (h-index)
+                            # 0. Reuse already-collected h-index to avoid duplicate OpenAlex API cost
                             h_idx_val = None
-                            try:
-                                author_obj = Authors()[author_id]
-                                stats = author_obj.get("summary_stats")
-                                h_idx_val = stats.get("h_index") if isinstance(stats, dict) else author_obj.get("h_index")
-                            except Exception:
-                                pass
+                            if "h-index" in row and pd.notnull(row.get("h-index")):
+                                h_idx_val = row.get("h-index")
+                            elif isinstance(h_index_dict, dict):
+                                h_idx_val = h_index_dict.get(openalex_url.rstrip("/"))
+                                if h_idx_val is None:
+                                    h_idx_val = h_index_dict.get(author_id)
+                                if h_idx_val is None:
+                                    h_idx_val = h_index_dict.get(name)
+
+                            if h_idx_val is None:
+                                try:
+                                    author_obj = Authors()[author_id]
+                                    stats = author_obj.get("summary_stats")
+                                    h_idx_val = stats.get("h_index") if isinstance(stats, dict) else author_obj.get("h_index")
+                                except Exception:
+                                    pass
 
                             # 1. Fetch publications
                             works = []
