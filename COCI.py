@@ -25,7 +25,7 @@ def check_page_change(page_name):
             if key in st.session_state:
                 del st.session_state[key]
 
-def main():
+def render_home():
     read_config_file()
     check_page_change("home")
 
@@ -264,6 +264,27 @@ def main():
 
     st.markdown("<div style='height: 30px;'></div>", unsafe_allow_html=True)
     vis.render_footer()
+
+def main():
+    read_config_file()
+    visible_pages = [
+        st.Page(render_home, title="COCI", default=True),
+        st.Page("pages/1_About.py", title="About", url_path="About"),
+        st.Page("pages/2_How_to_use_COCI.py", title="How to use COCI", url_path="How_to_use_COCI"),
+        st.Page("pages/3_Explore_Events.py", title="Explore Events", url_path="Explore_Events"),
+        st.Page("pages/4_Search_Organiser.py", title="Search Organiser", url_path="Search_Organiser"),
+        st.Page("pages/5_Add_Events.py", title="Add Events", url_path="Add_Events"),
+        st.Page("pages/6_Audit_Researchers.py", title="Audit Researchers", url_path="Audit_Researchers"),
+        st.Page("pages/7_Statistics.py", title="Statistics", url_path="Statistics"),
+    ]
+    hidden_pages = [
+        st.Page("pages/98_Status.py", title="Status", url_path="Status"),
+        st.Page("pages/99_Admin.py", title="Admin", url_path="Admin"),
+    ]
+    st.session_state["_visible_nav_pages"] = visible_pages
+    pg = st.navigation(visible_pages + hidden_pages, position="hidden")
+    pg.run()
+
 
 if __name__ == '__main__':
     main()

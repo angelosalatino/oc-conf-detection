@@ -84,20 +84,34 @@ class CoreVisualiser:
 
     def add_logo(self):
         image_string = self.render_image('assets/images/coci_logo.png')
-        st.markdown(
-            """
-            <style>
-                [data-testid="stSidebarNav"] {
-                    background-image: url(%s);
-                    background-repeat: no-repeat;
-                    padding-top: 150px;
-                    background-position: 20px 0px;
-                    background-size: 240px 120px;
-                }
-            </style>
-            """ % image_string,
-            unsafe_allow_html=True,
-        )
+        visible_nav_pages = st.session_state.get("_visible_nav_pages")
+        if visible_nav_pages:
+            st.markdown(
+                f"""
+                <div style="padding: 4px 0 14px 0;">
+                    <img src="{image_string}" alt="COCI Logo" style="width: 240px; max-width: 100%; height: auto; display: block;" />
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            for p in visible_nav_pages:
+                st.page_link(p, label=p.title, width="stretch")
+            st.markdown("<hr style='margin: 12px 0 8px 0; border: none; border-top: 1px solid rgba(24, 54, 66, 0.14);' />", unsafe_allow_html=True)
+        else:
+            st.markdown(
+                """
+                <style>
+                    [data-testid="stSidebarNav"] {
+                        background-image: url(%s);
+                        background-repeat: no-repeat;
+                        padding-top: 150px;
+                        background-position: 20px 0px;
+                        background-size: 240px 120px;
+                    }
+                </style>
+                """ % image_string,
+                unsafe_allow_html=True,
+            )
         stats_html = ""
         try:
             cfg = st.session_state.get("config")
