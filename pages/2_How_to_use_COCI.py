@@ -59,6 +59,7 @@ st.markdown(
     * [5. Audit Researcher](#audit-researcher)
     * [6. Database Statistics](#database-statistics)
     * [7. System Status](#system-status)
+    * [8. Writing a COCI-Friendly Call for Papers](#coci-friendly-call-for-papers)
     """,
     unsafe_allow_html=True
 )
@@ -87,7 +88,7 @@ st.markdown(
     "   May 23-27, 2027 | Limassol, Cyprus\n\n"
     "   Call for Papers: Research Track\n"
     "   ```\n\n"
-    "   Putting the series, year, and location at the very beginning dramatically improves automatic canonical matching so complementary track CFPs merge cleanly into a single unified event.\n"
+    "   Putting the series, year, and location at the very beginning dramatically improves automatic canonical matching so complementary track CFPs merge cleanly into a single unified event. See [Section 8: Writing a COCI-Friendly Call for Papers](#coci-friendly-call-for-papers) for a complete template.\n"
     "2. **Upload Files or Paste Text**: **Add Events** provides two tabs:\n"
     "   * **📄 Upload Files**: Drag and drop or browse to select **one or more** plain UTF-8 `.txt` files. If you upload **a single file**, COCI opens directly into the full interactive event visualisation once processing finishes. If you upload **multiple files**, COCI processes them sequentially with a live progress log, automatically merges exact canonical matches (e.g., complementary tracks of the same conference), and displays a persistent summary list of created/updated events with **Explore ↗** buttons that open each event in a new tab.\n"
     "   * **📋 Paste Call for Papers**: Paste raw Call for Papers text directly into the text box and submit in **Force** mode without creating a `.txt` file first.\n"
@@ -167,6 +168,74 @@ st.markdown(
     "2. **OpenAlex Daily Quota**: Shows your remaining daily OpenAlex budget, amount used today, daily limit, progress bar, and countdown until the midnight UTC reset.\n"
     "3. **LLM API Credits**: Displays your remaining **OpenRouter** credits/key spending limit and usage (or verifies OpenAI API authentication with a direct link to the OpenAI billing dashboard).\n"
     "4. **Manual Refresh**: Click **🔄 Refresh Status** at any time to re-run all connectivity and quota checks."
+)
+
+st.write("")
+
+# Section 8
+st.subheader("8. Writing a COCI-Friendly (or semi-structured) Call for Papers", anchor="coci-friendly-call-for-papers")
+st.markdown(
+    "While COCI can parse almost any plain-text Call for Papers, structuring your CFP cleanly maximises extraction accuracy, "
+    "ensures complementary tracks automatically merge into the same event, and improves OpenAlex organiser matching. "
+    "An ideal **COCI-friendly Call for Papers** follows three clear sections from top to bottom:\n\n"
+    "1. **Event Metadata at the Very Top**: Start immediately with the full official **conference name**, **acronym**, **conference series**, "
+    "**dates (including the 4-digit year)**, and **location (city and country)**. For standalone workshops, also state the parent event "
+    "(`Co-located with: ...`). If the CFP is for a specific track (e.g., *Research Track*, *Resources Track*, *Ph.D. Symposium*), "
+    "keep the main conference title at the top and place the track heading right beneath it.\n"
+    "2. **Conference Information & Topics of Interest**: Follow with the scope of the event, submission details, and a clean bulleted list under "
+    "**Topics of Interest** (COCI maps these topics semantically against the OpenAlex taxonomy via FAISS).\n"
+    "3. **Organising Committee & Chairs Towards the End**: Group committee members under clear **role or track headings** "
+    "(e.g., *General Chairs*, *Research Track Chairs*, *Program Committee*) and list each person on a separate line with their "
+    "**Full Name, Affiliation, and Country**. Including explicit affiliations and countries dramatically improves OpenAlex author verification "
+    "and ensures COCI records accurate historical countries directly from the CFP.\n\n"
+    "#### Example COCI-Friendly Call for Papers Template"
+)
+
+st.code(
+    """24th European Semantic Web Conference (ESWC 2027)
+Conference Series: European Semantic Web Conference
+Dates: May 23-27, 2027
+Location: Limassol, Cyprus
+Website: https://2027.eswc-conferences.org
+(For standalone workshops only: Co-located with: 24th European Semantic Web Conference (ESWC 2027))
+
+Call for Papers: Research Track
+
+======================================================================
+About the Conference
+======================================================================
+The European Semantic Web Conference (ESWC) is a major venue for discussing
+the latest scientific results and technology innovations around semantic
+technologies, knowledge graphs, and neuro-symbolic AI.
+
+======================================================================
+Topics of Interest
+======================================================================
+Topics of interest include, but are not limited to:
+- Knowledge Graphs and Linked Data
+- Ontology Engineering and Reasoning
+- Semantic Web and Large Language Models
+- Natural Language Processing for Knowledge Extraction
+- Scholarly Knowledge Graphs and Science of Science
+- Trust, Provenance, and Research Integrity
+
+======================================================================
+Organising Committee
+======================================================================
+
+General Chairs
+- Jane Doe, The Open University, United Kingdom
+- John Smith, University of Amsterdam, Netherlands
+
+Research Track Chairs
+- Maria Rossi, University of Bologna, Italy
+- Lukas Weber, Karlsruhe Institute of Technology, Germany
+
+Program Committee
+- Aisha Patel, University of Edinburgh, United Kingdom
+- Kenji Takahashi, University of Tokyo, Japan
+""",
+    language="text"
 )
 
 # Scroll to top button
