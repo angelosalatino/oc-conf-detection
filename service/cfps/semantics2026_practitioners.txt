@@ -1,0 +1,22 @@
+Dear all,
+
+We are pleased to announce a new recently opened call at SEMANTiCS 2026, which may be of your interest: Practitioners Track.
+
+If you have a tool, system, application, or practical solution involving semantic technologies, consider submitting to the Practitioners Track. This track showcases real-world applications and the practical impact of these technologies. The submission process is lightweight, does not require a formal paper, and is non-archival.
+
+You can find the call for submission details here: https://2026-eu.semantics.cc/page/cfp_practitioners.html
+
+Deadline: August 29th, 23:59 AoE (will not be extended)
+
+Notification of acceptance: September 3rd
+
+We hope you will consider sharing your work with the SEMANTiCS community through this track.
+
+Best regards,
+
+Angelo, on behalf of the Practitioners Track Chairs:
+
+Marco Brattinga, Kathrin Füllenbach, Genet Asefa Gesese, Eleni Ilkou, Aad Versteden
+
+
+semantics2026-practitioners@easychair.org
