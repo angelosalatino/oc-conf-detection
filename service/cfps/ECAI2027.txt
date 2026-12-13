@@ -1,0 +1,114 @@
+CALL FOR MAIN TRACK PAPERS FOR ECAI-2027
+
+ABOUT ECAI 2027
+The European Conference on Artificial Intelligence (ECAI) is Europe’s premier AI research venue, with a history extending back more than five decades. The European AI community traces the ECAI series to conferences held from 1974 onward, while the first conference formally labelled the “European Conference on Artificial Intelligence” took place in Orsay, France, in 1982. Organised under the auspices of the European Association for Artificial Intelligence (EurAI) and its member societies, ECAI has long served as a meeting point for the European and international AI research communities. Since 2023, ECAI has been held annually, and ECAI 2027 in Athens will mark the conference's 30th edition.
+
+We invite members of the international AI research community to submit their best work to the 30th European Conference on Artificial Intelligence (ECAI 2027), to be held in Athens, Greece, from 2 to 7 October 2027.
+ECAI 2027 will feature a broad program comprising a Main Technical Track, Journal Track, Doctoral Consortium, Workshops, and Tutorials, together with invited Frontiers in AI talks highlighting emerging research directions and the Conference on Prestigious Applications of Intelligent Systems (PAIS). Across these program components, ECAI 2027 will place a special focus on Responsible AI with a specific track, encouraging contributions that advance the development, deployment, evaluation, and governance of AI systems that are trustworthy, safe, transparent, fair, accountable, and beneficial to society.
+
+MAIN TECHNICAL TRACK
+The ECAI 2027 Main Track welcomes significant, original, and previously unpublished research on all aspects of artificial intelligence. We particularly encourage work that introduces new AI problems, advances AI methods, opens new application domains, or crosses traditional disciplinary boundaries within AI. Submissions on all aspects of AI are welcome, including but not limited to: • Computer Vision
+• Constraints and Satisfiability
+• Data Mining and Knowledge Discovery
+• Fairness, Ethics, Safety, and Trustworthy AI
+• Game Theory and Economic Paradigms
+• Human–AI Interaction and Human-Centred AI
+• Intelligent Robotics
+• Knowledge Representation and Reasoning
+• Large Language Models and Agentic AI
+• Machine Learning
+• Multiagent Systems and Agentic AI
+• Multidisciplinary and Cross-Disciplinary AI
+• Natural Language Processing and Generative AI
+• Planning and Search
+• Uncertainty in AI
+
+Papers demonstrating novel and significant applications are encouraged to be submitted to the Conference on Prestigious Applications of Intelligent Systems (PAIS), which will be a part of the ECAI 2027 event.
+
+ECAI 2027 is planned as an in-person conference. Accepted papers will be assigned either an oral presentation or a combined poster/spotlight presentation. Presentation format is not intended to indicate the scientific quality or status of a paper; assignments will be made independently of acceptance quality, subject to program constraints. At least one author of each accepted paper must register by the author-registration deadline and present the work in person. Exceptions will be considered only in genuinely exceptional circumstances and require prior approval by the program Chairs; inclusion in the proceedings is conditional on satisfying this attendance requirement.
+The proceedings will be published open access. Publisher and licence details will be announced on the conference website. A selection of distinguished Main Track papers will be invited for expedited consideration by the Artificial Intelligence Journal (AIJ) or the Journal of Artificial Intelligence Research (JAIR), subject to the applicable journal-track agreement.
+
+RESPONSIBLE AI TRACK
+ECAI 2027 will also include a special track for Responsible AI. This track invites papers that describe innovative contributions that expand the frontiers of trustworthy, safe, and socially beneficial AI. We encourage submissions that advance the development, deployment, evaluation, and governance of AI-based systems, emphasising transparency, fairness, and accountability, and addressing the fundamental challenge of ensuring that AI-based systems act in accordance with human values.
+We particularly welcome work that bridges technical and societal perspectives, including methods, empirical studies, policy, and interdisciplinary approaches, to ensure that responsible AI is not only theorised but also practised at scale.
+
+SUBMISSION INSTRUCTIONS
+
+    Limiting the number of submissions: Every person is limited to submitting at most 5 papers in which they are a co-author of, and at most 3 papers of which they are the lead author.
+    Language and format: Papers must be written in English and prepared for double-blind review using the ECAI 2027 LaTeX template, which will be published soon on the ECAI website. The submission must be self-contained and uploaded in PDF format.
+    Length: Papers must not exceed 7 pages for the main text, plus up to 2 additional pages containing references and, if needed, an ethics statement. Overlength papers or papers that materially violate the required formatting may be rejected without review.
+    Formatting: Do not modify the style files, margins, font sizes, or layout parameters, and do not use excessive typesetting tricks to circumvent the page limit.
+    Abstract registration: Registering a meaningful abstract and selected keywords in advance of the full-paper deadline is mandatory. The abstract should normally be around 100–300 words in plain text. Placeholder abstracts are not permitted.
+    Author information: All authors must be entered in the submission system by the abstract deadline. The author list is final after that deadline: authors may not be added or removed. Authors are responsible for ensuring that names, affiliations, contact details, and author ordering are correct.
+    ORCID: Authors are required to provide an ORCID and complete the required author profile information in the submission system. Final requirements will be stated on the submission site.
+
+Submission site and additional details will be published on this page and on the ECAI 2027 website.
+
+MAIN DATES
+Submission site opens: 14 February 2027
+Abstract deadline: 26 April 2027
+Full paper deadline: 30 April 2027
+Phase 1 notification: 11 June 2027
+Author response period: 26–30 June 2027
+Final notification: 16 July 2027
+Conference dates: 2–7 October 2027 • Athens, Greece • In person
+Deadlines 23:59 Anywhere on Earth (UTC−12)
+
+REVIEW AND SELECTION PROCESS
+Submissions will undergo double-blind peer review and will be assessed on relevance, clarity, significance, originality, technical soundness, reproducibility, scholarship, potential impact, and quality of presentation. The review process is planned to proceed in two phases. In Phase 1, each submission will receive at least two reviews. Papers that do not receive sufficiently positive evaluations, based on good-quality reviews, may be rejected at the Phase 1 notification stage. Authors of papers rejected in Phase 1 will not have the opportunity to submit an author response.
+
+Papers advancing beyond Phase 1 will receive at least one additional review and will enter the full review process. Authors will then have an opportunity to submit a concise response to the reviews during the author response period. The response is intended to clarify misunderstandings and address reviewer questions; it is not a venue for introducing substantial new results.
+
+Final decisions will consider the reviews, the author response, reviewer discussion, and senior program-committee recommendations.
+
+RECIPROCAL REVIEWING
+For every submitted paper, the authors are expected to nominate one qualified reciprocal reviewer from among the paper’s authors, whenever such an author exists. For ECAI 2027, a qualified reciprocal reviewer is an author who has published at least three papers in leading AI conferences or journals and is able to review in the paper’s research area. The nominated reviewer is expected to complete all assigned reviews by the stated deadlines and actively participate in the reviewing process (reading the authors’ response, discussing the paper with other reviewers, and responding to the SPC in a timely manner). Failure to complete assigned reviews on time or actively participate in the process, without an approved exception, may be grounds for desk rejection of the associated submission.
+
+ETHICS AND RESEARCH INTEGRITY
+Research reported at ECAI should avoid harm; be honest and trustworthy; be fair and non-discriminatory; and respect privacy, intellectual property, and applicable legal and professional standards. Authors should consider ethical issues arising from the research itself, the data and methods used, and the broader potential societal impact of the work.
+
+Where relevant, authors may include a short ethics statement in the main body of the paper or in the reference pages. Reviewers may flag possible ethical or research-integrity concerns. Flagged submissions may receive additional review by senior members of the program committee, and authors may be required to address identified concerns in the camera-ready version.
+
+USE OF GENERATIVE AI
+Generative-AI systems do not qualify as authors. Authors are fully responsible for all submitted content, including correctness, originality, citations, and compliance with conference policies. Any use of generative AI that forms part of the research methodology or experimental analysis must be appropriately documented.
+
+SUPPLEMENTARY MATERIAL AND REPRODUCIBILITY
+Authors may accompany their submission with up to 50 MB of supplementary material, such as a technical appendix, proofs, data, or source code. Supplementary material must be anonymised and must not contain information that compromises double-blind review.
+
+Reviewers may consult supplementary material at their discretion. Any information essential to understanding or evaluating the work must therefore appear in the main paper. Supplementary material must not be used to circumvent the paper-length limit.
+
+Where reproducibility is relevant, authors are strongly encouraged to provide code, data, and other artefacts needed to support the reported results. If a paper is accepted, readers should have access at publication time to substantially the same supporting material that was available to reviewers, suitably revised and archived in a persistent repository.
+
+RESUBMISSIONS FROM OTHER CONFERENCES
+Authors resubmitting a substantially revised version of a paper that was rejected from another conference with archival proceedings and double-blind review during the 12 months preceding the ECAI 2027 submission deadline must provide the following resubmission information with the submission. This information is intended to help reviewers understand how the work has developed and should not reveal author identities.
+
+The resubmission document should be a single anonymised PDF containing:
+• A cover letter (1 page) listing the main changes and how prior reviews were addressed.
+• The previous reviews and meta-review (if any), in anonymised and otherwise unedited form.
+• An anonymised, unedited copy of the previous submission.
+
+Documentation may be provided for at most one previous conference (the most recently submitted to).
+
+POLICIES
+ECAI subscribes to the European Code of Conduct for Research Integrity. By submitting to ECAI 2027, authors confirm that they are aware of and agree to the following policies:
+
+• Originality: Submissions must not substantially overlap in contribution or text with work previously accepted for publication as a full paper in another archival forum. Preprints and papers at workshops without archival proceedings do not by themselves make a submission ineligible.
+• Concurrent submission: The submitted work must not be under review at another archival venue at any time between the ECAI full-paper submission deadline and final notification. Authors must also refrain from submitting substantially the same work to another archival venue during the ECAI review period.
+• Anonymity: ECAI uses double-blind review. Authors must make a reasonable effort to prevent reviewers from learning their identities. Use the double-blind option of the ECAI template, omit acknowledgements, anonymise supplementary material and PDF metadata, and refer to prior work in the third person where appropriate.
+• Preprints and public versions: The existence of a non-anonymous preprint does not by itself disqualify a submission. The ECAI submission must nevertheless be anonymised, and reviewers will be instructed not to actively search for author identities.
+• External links: The submitted paper must not rely on mutable web-based supplementary material. Links whose purpose is to provide additional submission material are not permitted during review. Any permitted bibliographic or factual links must not compromise anonymity.
+• Social media: Authors should avoid actively promoting a submission in ways that are intended to reveal its identity to potential reviewers while double-blind review is ongoing. This will result in a desk rejection.
+• Information sharing: Submissions will be treated confidentially. Limited submission, author, and review information may be shared with organisers of other scientific conferences when necessary to identify duplicate or concurrent submissions, reduce duplicate reviewing, or investigate research-integrity concerns.
+• Abstracts: Abstracts and keywords are central to reviewer assignment and must be meaningful at the abstract deadline. Only minor edits should be made after that deadline; placeholder abstracts are not admissible.
+• Authorship: All and only individuals who made significant contributions should be listed as authors. Adding or removing authors after the abstract submission deadline is not permitted.
+• Submission limit: As noted above, every person is limited to submitting at most 5 papers in which they are a co-author of, and at most 3 papers of which they are the lead author.
+
+FREQUENTLY ASKED QUESTIONS AND CONTACT
+A detailed FAQ is available in this link and will be updated as needed.
+For questions not answered in the Call for Papers or FAQ, please contact the Program Chairs (pc-chairs@ecai2027.org).
+
+We look forward to receiving your work and welcoming you to Athens.
+
+Louise Travé-Massuyès and Roni Stern
+ECAI 2027 Program Chairs
+pc-chairs@ecai2027.org

@@ -1,0 +1,142 @@
+[English version]
+
+Call for Papers
+
+6th International Conference on Multilingual Digital Terminology Today (MDTT 2027)
+
+Bolzano/Bozen, Italy, 1-2 July 2027
+
+
+
+Deadline for submitting papers EXTENDED! 19 January 2027!
+
+Website: https://mdtt2027.dei.unipd.it/en/
+
+
+Keynote speakers:
+
+Prof. Antoine Doucet (La Rochelle Université) « Qu’est-ce qu’un terme pour une machine ? », Prof. em. Klaus-Dirk Schmitz (TH Cologne): “The Evolution of Terminology Management – From Wüster to AI”
+
+
+The DETECH 2027 challenge will be held as a co-located event on 30 June 2027 in Bolzano/Bozen, see: https://detech2027.dei.unipd.it/.
+
+
+
+Third Call for Papers
+
+
+
+Producing terminology resources requires a wide range of research and development skills. The design and implementation phases involve a thorough preliminary analysis of the information needs of potential users, as well as an accurate assessment of the structural requirements of the resource.
+
+In this context, the sixth international conference “Multilingual Digital Terminology Today: Design, Representation Formats and Management Systems” aims to bring together specialists in terminology, terminography, computational terminology, specialized lexicography, computational linguistics, and NLP. The goal is to share methodological perspectives on design approaches, representation formats, and management systems for digital terminology as represented in terminology resources.
+
+The conference is organized around the following areas:
+
+    Analysis of the information needs of future users of the terminology resources
+    Assessment of structural design approaches for terminological data collections
+    Study of terminological metadata and data representation formats
+    Methods for validating the ergonomics of a resource
+    Methods for populating a resource
+
+
+
+Main Topics
+
+
+
+    Terminology Resource Design
+    Terminology Resource Implementation
+    User Information Needs
+    Specialized Translation
+    Specialized Lexicography
+    Technical Communication
+    Terminology Standards and Standardization
+    Terminology Management Systems
+    Multilingualism
+    Linguistic Linked Open Data
+    Semantic Web
+    Knowledge Representation
+    Knowledge Organization
+    Ontologies
+    FAIR Principles
+    Open Science
+    Usability and Evaluation of Terminological Tools
+    Information Retrieval
+    Natural Language Processing
+    Large Language Models
+    Machine Learning for Terminology Extraction
+    Metadata, Data Management and Curation
+    Terminological Data Quality
+    Digital Humanities
+    Collaborative Terminology Management
+    Pedagogical Aspects of Terminology Management
+
+
+
+Submission format
+
+
+
+We invite research papers describing original ideas on the listed topics and/or on other fundamental aspects of digital terminology.
+
+Submissions may be in English, French, Italian or German. Please note that oral presentations must be delivered in English.
+
+Papers must be at least 5 pages long, including references, tables, and figures.
+
+Submitted papers will undergo a double-blind review process. Therefore, authors must anonymize their papers. Non-anonymized papers will be desk-rejected.
+
+
+
+Papers must be in the CEUR-ART single-column style. Templates:
+
+    Overleaf: https://www.overleaf.com/latex/templates/template-for-submissions-to-ceur-workshop-proceedings-ceur-ws-dot-org/wqyfdgftmcfw
+    LibreOffice/OpenOffice: https://ceur-ws.org/Vol-XXX/CEUR-Template-1col.odt
+
+
+
+Authors must submit their papers via Microsoft CMT at the following link:
+
+https://cmt3.research.microsoft.com/MDTT2027
+
+
+
+Each proposal will be sent to at least two anonymous reviewers chosen among the members of the Program Committee.
+
+
+
+The accepted papers will be published on the online open-access platform CEUR-WS. Proceedings published with CEUR-WS are indexed in Scopus.
+
+It is mandatory that at least one author of each accepted paper registers for the conference to present the work and have the paper published in the proceedings.
+
+
+
+Post-Conference Publication of Selected Papers
+
+
+
+Authors of the accepted contributions to the conference will be invited to submit an extended version of the paper for an international journal or a volume. More information will be announced during the conference.
+
+
+
+Key Dates
+
+
+
+    EXTENDED! 19 January 2027: deadline for submitting papers
+    5 March 2027: notification to authors
+    9 April 2027: deadline for submitting the camera-ready version of the paper
+    1-2 July 2027: conference
+
+
+
+Organization
+
+
+
+Elena Chiocchetti – Eurac Research, Italy
+
+Natascia Ralli – Eurac Research, Italy
+
+Federica Vezzani – Università degli Studi di Padova, Italy
+
+Giorgio Maria Di Nunzio – Università degli Studi di Padova, Italy
