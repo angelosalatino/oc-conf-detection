@@ -10,7 +10,7 @@ import streamlit as st
 import requests
 import pymongo
 
-from classes.visualiser import ConferenceVisualiser
+from classes.visualiser import ConferenceVisualiser, get_app_build_info
 
 # Ensure configuration is loaded
 if 'config' not in st.session_state:
@@ -425,12 +425,20 @@ def render_status_badge(status: str) -> str:
 # ----------------- PAGE LAYOUT -----------------
 st.markdown("<div id='top' style='height: 40px;'></div>", unsafe_allow_html=True)
 
+build_info = get_app_build_info()
+version_badge = f"🏷️ **COCI v{build_info['version']}**"
+if build_info.get("commit"):
+    date_part = f" ({build_info['commit_date']})" if build_info.get("commit_date") else ""
+    version_badge += f" · Commit `{build_info['commit']}`{date_part}"
+
 head_col, btn_col = st.columns([4, 1], vertical_alignment="bottom")
 with head_col:
     st.title("System Status")
     st.markdown("Live health checks for COCI's database, external scholarly APIs, and API credit / quota balances.")
+    st.caption(version_badge)
 with btn_col:
     if st.button("🔄 Refresh Status", type="primary", width="stretch"):
+        st.cache_data.clear()
         st.rerun()
 
 # Run all checks

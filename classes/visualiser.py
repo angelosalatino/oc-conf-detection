@@ -4,10 +4,54 @@ from io import BytesIO
 import base64
 import os
 import html
+import subprocess
+from pathlib import Path
 import requests
 import pyalex
 from pyalex import Authors, Works
 from .conference import Conference
+
+
+def get_app_version() -> str:
+    """Read the software version from the root VERSION file."""
+    try:
+        version_file = Path(__file__).resolve().parent.parent / "VERSION"
+        if version_file.is_file():
+            val = version_file.read_text(encoding="utf-8").strip()
+            if val:
+                return val
+    except Exception:
+        pass
+    return "unknown"
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def get_app_build_info() -> dict:
+    """Return software version plus optional Git short commit hash and date."""
+    repo_root = str(Path(__file__).resolve().parent.parent)
+    info = {
+        "version": get_app_version(),
+        "commit": None,
+        "commit_date": None,
+    }
+    try:
+        info["commit"] = subprocess.check_output(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=repo_root,
+            stderr=subprocess.DEVNULL,
+            timeout=2,
+            text=True,
+        ).strip() or None
+        info["commit_date"] = subprocess.check_output(
+            ["git", "show", "-s", "--format=%cs", "HEAD"],
+            cwd=repo_root,
+            stderr=subprocess.DEVNULL,
+            timeout=2,
+            text=True,
+        ).strip() or None
+    except Exception:
+        pass
+    return info
 
 
 @st.cache_data(ttl=60, show_spinner=False)
@@ -132,6 +176,15 @@ class CoreVisualiser:
         except Exception:
             pass
 
+        app_version = get_app_version()
+        version_html = (
+            f'<p style="margin-top: 10px; margin-bottom: 0; font-size: 12.5px; color: #7a8b95;">'
+            f'Version <strong style="color: #183642;">{html.escape(app_version)}</strong>'
+            f'</p>'
+            if app_version and app_version != "unknown"
+            else ""
+        )
+
         st.markdown(
             f"""
             <div style="
@@ -148,6 +201,7 @@ class CoreVisualiser:
                     from Calls for Papers.
                 </p>
                 {stats_html}
+                {version_html}
             </div>
             """,
             unsafe_allow_html=True,
