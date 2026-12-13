@@ -196,7 +196,7 @@ A detailed graphical flowchart is available at [`assets/images/flowchart.png`](a
 
 ## Application Portal Modules
 
-COCI is organized into 6 primary interactive modules accessible via the Hub landing page and sidebar:
+COCI is organized into 6 primary interactive modules accessible via the Hub landing page, custom `st.navigation()` sidebar (which also displays a brief COCI overview, live indexed event/organiser counts, and the current version from `VERSION`), and a floating top-right settings gear (`⚙️`) popover on every page:
 
 1. **Add Events**: Consolidated into two tabs:
    - **📄 Upload Files**: Upload a single plain `.txt` Call for Papers (which opens directly into the full interactive event visualisation once finished) or multiple `.txt` files at once (sequential batch processing with a live progress log, automatic Tier 1 canonical merging, and a persistent summary list with **Explore ↗** buttons opening each event in a new tab via `Explore_Events?event_id=...`). Supports **Cached**, **Mild Force**, and **Force** execution modes.
@@ -206,13 +206,13 @@ COCI is organized into 6 primary interactive modules accessible via the Hub land
 3. **Search Organiser**: Aggregates unique organisers database-wide and supports direct deep-linking (`?organiser_key=...`). Features dual-tab profiles displaying an organiser's historical conferences and an on-demand **Researcher Audit** (with live Total Papers, Total Citations, and `h-index`).
 4. **Audit Researcher**: Dedicated research integrity tool. Queries OpenAlex author profiles (showing `h-index` on search cards and in the audit header), downloads complete publication bibliographies, and conducts automated **RetractionWatch** and **PubPeer** checks. Supports direct URL deep-linking (`?author_id=...`).
 5. **Statistics**: Macro-analytics dashboard displaying total conferences, unique scholars, distribution of events per year, top series, country demographics, and external dataset matching coverage (**DBLP**, **AIDA**, **ConfIDent**).
-6. **System Status**: Live monitoring dashboard reporting operational status and response latency for **MongoDB**, **OpenAlex API**, **LLM API** (OpenRouter / OpenAI), **PubPeer API**, and **Retraction Watch (Crossref API)**, along with remaining OpenAlex daily budget (with reset countdown) and OpenRouter/OpenAI API credit balances.
+6. **System Status**: Accessible via the Hub card, the top-right settings gear (`⚙️`) popover, or `/Status` (hidden from the left sidebar via `st.navigation(..., position="hidden")`). Live monitoring dashboard displaying the deployed software version (`VERSION`) and Git commit hash/date, operational status and response latency for **MongoDB**, **OpenAlex API**, **LLM API** (OpenRouter / OpenAI), **PubPeer API**, and **Retraction Watch (Crossref API)**, along with remaining OpenAlex daily budget (with reset countdown) and OpenRouter/OpenAI API credit balances.
 
 ---
 
 ## Hidden Admin Panel (`/Admin`)
 
-COCI includes a password-protected administration page (`pages/99_Admin.py`) that is hidden from the sidebar navigation menu and accessible directly at `http://<your-server>/Admin`:
+COCI includes a password-protected administration page (`pages/99_Admin.py`) hidden from the sidebar navigation menu (via `st.navigation(..., position="hidden")` and `.streamlit/config.toml` `showSidebarNavigation = false`) and accessible via the top-right settings gear (`⚙️`) popover or directly at `http://<your-server>/Admin`:
 
 * **Password Gate & Persistent Sessions**: Authenticates against `[ADMIN] password` in `config.ini` using constant-time comparison (`hmac.compare_digest`), and persists the session via an HMAC-signed browser cookie (`coci_admin_session`) whose duration is configurable with `[ADMIN] session_hours` (defaults to `24` hours). Sessions survive browser refreshes, idle disconnects, and service restarts until expiry or **🔒 Log Out**.
 * **Database Inspector & Safe Delete**: Browse and filter all MongoDB records (`events` and `events_index`), click **🔄 Refresh** at any time to reload counts and tables after merges or edits, inspect full `processed` JSON, provenance metadata (`filenames`, CFP counts/lengths, timestamps), and raw `llm-output` JSON, or permanently delete a record from both collections after typing its numeric ID to confirm.

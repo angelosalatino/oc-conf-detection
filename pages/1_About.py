@@ -176,7 +176,8 @@ st.write("")
 # Section 9
 st.subheader("9. System Status & API Monitoring", anchor="system-status-and-api-monitoring")
 st.markdown(
-    "The **System Status** module provides live health checks and quota visibility across COCI's infrastructure:\n\n"
+    "The **System Status** module (accessible from the Hub landing page or the top-right settings gear menu on any page) provides live health checks, version info, and quota visibility across COCI's infrastructure:\n\n"
+    "* **Build & Version Info**: Displays the deployed COCI version (read from the repository `VERSION` file, also shown in the left sidebar alongside live indexed event/organiser counts) together with the active Git commit hash and date.\n"
     "* **Service Connectivity**: Verifies real-time availability and response latency for **MongoDB**, **OpenAlex API**, **LLM API** (OpenRouter / OpenAI), **PubPeer API**, and **Retraction Watch (Crossref API)**.\n"
     "* **API Quotas & Credits**: Queries OpenAlex's `/rate-limit` endpoint to show your remaining daily budget and countdown until midnight UTC reset, and queries OpenRouter's `/key` and `/credits` endpoints to monitor remaining LLM spending credits."
 )
