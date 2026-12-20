@@ -136,24 +136,6 @@ def main():
     elif st.session_state['processed_conf'] is not None:
         if st.session_state.get('merge_toast_msg'):
             merge_msg = st.session_state.pop('merge_toast_msg')
-            st.markdown(
-                """
-                <style>
-                div[data-testid="stToast"] {
-                    min-width: 360px !important;
-                    padding: 16px 20px !important;
-                    font-size: 1rem !important;
-                    border-left: 5px solid #1e6b60 !important;
-                    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14) !important;
-                }
-                div[data-testid="stToast"] p {
-                    font-size: 1rem !important;
-                    line-height: 1.45 !important;
-                }
-                </style>
-                """,
-                unsafe_allow_html=True
-            )
             st.toast(merge_msg, icon="🔗", duration=10)
 
         if st.button("← Back to upload form", type="secondary"):

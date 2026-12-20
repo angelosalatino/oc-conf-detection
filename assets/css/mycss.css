@@ -1,5 +1,6 @@
 /* This stylesheet contains custom CSS beyond the bootstrap ones */
 
+/* ================= SHARED BUTTONS & LOGO ================= */
 .oc-btn {
   background-color: rgb(249, 249, 251);
   border: 1px solid rgba(49, 51, 63, 0.2);
@@ -16,4 +17,272 @@
 .logo {
   height: 50px;
   float: left;
+}
+
+/* ================= HOME HUB CARDS (COCI.py) ================= */
+.coci-card {
+  padding: 25px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+  height: 180px;
+  display: block;
+  text-decoration: none !important;
+}
+
+.coci-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.06);
+}
+
+.coci-card h3 {
+  margin-top: 0;
+  font-size: 20px;
+  text-align: center;
+}
+
+.coci-card p {
+  font-size: 14.5px;
+  line-height: 1.6;
+  margin-bottom: 0;
+  text-align: center;
+}
+
+/* Card 1: Add Events (Slate Blue) */
+.card-add {
+  background-color: #f0f4f8;
+  border: 1px solid #d0daf0;
+}
+.card-add:hover {
+  border-color: #183642;
+}
+.card-add h3 {
+  color: #183642;
+}
+.card-add p {
+  color: #405060;
+}
+
+/* Card 2: Explore Events (Teal/Sage) */
+.card-explore {
+  background-color: #edf7f6;
+  border: 1px solid #cce8e4;
+}
+.card-explore:hover {
+  border-color: #1e6b60;
+}
+.card-explore h3 {
+  color: #1e6b60;
+}
+.card-explore p {
+  color: #3d5e59;
+}
+
+/* Card 3: Search Organiser (Warm Amber/Bronze) */
+.card-organisers {
+  background-color: #fbf6ef;
+  border: 1px solid #f2e3cc;
+}
+.card-organisers:hover {
+  border-color: #b37424;
+}
+.card-organisers h3 {
+  color: #8c5315;
+}
+.card-organisers p {
+  color: #664e33;
+}
+
+/* Card 4: Audit Researcher (Deep Lavender/Slate Purple) */
+.card-audit {
+  background-color: #f4f0f6;
+  border: 1px solid #dfd5e7;
+}
+.card-audit:hover {
+  border-color: #684b80;
+}
+.card-audit h3 {
+  color: #533766;
+}
+.card-audit p {
+  color: #4a3a54;
+}
+
+/* Card 5: Statistics (Sky/Soft Cyan) */
+.card-stats {
+  background-color: #f0f7fb;
+  border: 1px solid #d4e8f5;
+}
+.card-stats:hover {
+  border-color: #1e557d;
+}
+.card-stats h3 {
+  color: #184261;
+}
+.card-stats p {
+  color: #2b4f6e;
+}
+
+/* Card 6: System Status (Soft Emerald/Green) */
+.card-status {
+  background-color: #eff8f2;
+  border: 1px solid #cde8d5;
+}
+.card-status:hover {
+  border-color: #227345;
+}
+.card-status h3 {
+  color: #1a5c37;
+}
+.card-status p {
+  color: #355e47;
+}
+
+/* ================= EXPLORE EVENTS CONTROLS ================= */
+.st-key-btn_show_recent button {
+  background-color: #1e6b60 !important;
+  color: #ffffff !important;
+  border: 1px solid #1e6b60 !important;
+}
+
+.st-key-btn_show_recent button:hover {
+  background-color: #16534a !important;
+  border-color: #16534a !important;
+  color: #ffffff !important;
+}
+
+/* ================= TOAST NOTIFICATIONS ================= */
+div[data-testid="stToast"] {
+  min-width: 360px !important;
+  padding: 16px 20px !important;
+  font-size: 1rem !important;
+  border-left: 5px solid #1e6b60 !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14) !important;
+}
+
+div[data-testid="stToast"] p {
+  font-size: 1rem !important;
+  line-height: 1.45 !important;
+}
+
+/* ================= CUSTOM FIXED FOOTER ================= */
+.custom-footer {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  background-color: #183642;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 150px;
+  border-top: 1px solid #eaeaea;
+  z-index: 999999;
+}
+
+.custom-footer img {
+  height: 50px;
+  object-fit: contain;
+}
+
+/* Hide Streamlit default footer so it doesn't overlap */
+footer {
+  visibility: hidden;
+}
+
+/* ================= FLOATING TOP-RIGHT SETTINGS MENU ================= */
+.coci-settings-wrap {
+  position: fixed;
+  top: 16px;
+  right: 24px;
+  z-index: 999999;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.coci-settings-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #d5dfe5;
+  box-shadow: 0 2px 8px rgba(24, 54, 66, 0.10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #183642;
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  outline: none;
+}
+
+.coci-settings-btn svg {
+  width: 19px;
+  height: 19px;
+  transition: transform 0.35s ease;
+}
+
+.coci-settings-wrap:hover .coci-settings-btn,
+.coci-settings-wrap:focus-within .coci-settings-btn {
+  background: #183642;
+  border-color: #183642;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(24, 54, 66, 0.22);
+}
+
+.coci-settings-wrap:hover .coci-settings-btn svg,
+.coci-settings-wrap:focus-within .coci-settings-btn svg {
+  transform: rotate(45deg);
+}
+
+.coci-settings-popover-bridge {
+  position: absolute;
+  top: 38px;
+  right: 0;
+  padding-top: 8px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+  pointer-events: none;
+}
+
+.coci-settings-wrap:hover .coci-settings-popover-bridge,
+.coci-settings-wrap:focus-within .coci-settings-popover-bridge {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.coci-settings-popover {
+  min-width: 175px;
+  background: #ffffff;
+  border: 1px solid #dce4e8;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(24, 54, 66, 0.14);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.coci-settings-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 12px;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #183642 !important;
+  text-decoration: none !important;
+  transition: background 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+
+.coci-settings-item:hover {
+  background: #edf3f6;
+  color: #183642 !important;
+  text-decoration: none !important;
 }

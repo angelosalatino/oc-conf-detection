@@ -497,25 +497,6 @@ else:
     st.title("Explore Events in COCI")
     st.markdown("Browse by **Conference Events** or **Conference Series** — search by keyword, click **Show recently added**, or **I'm feeling lucky**.")
 
-    # Style "Show recently added" button in COCI Explore Events teal (#1e6b60)
-    st.markdown(
-        """
-        <style>
-        .st-key-btn_show_recent button {
-            background-color: #1e6b60 !important;
-            color: #ffffff !important;
-            border: 1px solid #1e6b60 !important;
-        }
-        .st-key-btn_show_recent button:hover {
-            background-color: #16534a !important;
-            border-color: #16534a !important;
-            color: #ffffff !important;
-        }
-        </style>
-        """,
-        unsafe_allow_html=True
-    )
-
     # Centered Search controls
     col1, col2, col3 = st.columns([1, 3, 1])
     with col2:
