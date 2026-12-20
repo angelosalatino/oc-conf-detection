@@ -168,16 +168,10 @@ class CoreVisualiser:
                     if counts is not None:
                         n_events, n_orgs = counts
                         stats_html = (
-                            f'<div class="coci-sidebar-metrics">'
-                            f'<div class="coci-sidebar-metric">'
-                            f'<span class="coci-sidebar-metric-val">{int(n_events):,}</span>'
-                            f'<span class="coci-sidebar-metric-lbl">Events</span>'
-                            f'</div>'
-                            f'<div class="coci-sidebar-metric">'
-                            f'<span class="coci-sidebar-metric-val">{int(n_orgs):,}</span>'
-                            f'<span class="coci-sidebar-metric-lbl">Organisers</span>'
-                            f'</div>'
-                            f'</div>'
+                            f'<p class="coci-sidebar-stats">'
+                            f'Currently, <strong>{int(n_events):,}</strong> events are indexed in COCI, '
+                            f'and <strong>{int(n_orgs):,}</strong> unique organisers.'
+                            f'</p>'
                         )
         except Exception:
             pass
