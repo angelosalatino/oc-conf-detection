@@ -193,13 +193,13 @@ st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
 m_col1, m_col2, m_col3, m_col4 = st.columns(4)
 
 with m_col1:
-    st.metric(label="Total Conferences", value=total_events, help="Total unique conference events stored in MongoDB")
+    st.metric(label="Total Conferences", value=f"{total_events:,}", help="Total unique conference events stored in MongoDB")
 with m_col2:
-    st.metric(label="Unique Organisers", value=total_unique_organisers, help="Distinct scholars identified across all tracks")
+    st.metric(label="Unique Organisers", value=f"{total_unique_organisers:,}", help="Distinct scholars identified across all tracks")
 with m_col3:
-    st.metric(label="Conference Series", value=unique_series, help="Identified recurring academic series")
+    st.metric(label="Conference Series", value=f"{unique_series:,}", help="Identified recurring academic series")
 with m_col4:
-    st.metric(label="Total Roles Assigned", value=total_org_assignments, help="Total track chair and committee roles indexed")
+    st.metric(label="Total Roles Assigned", value=f"{total_org_assignments:,}", help="Total track chair and committee roles indexed")
 
 st.divider()
 

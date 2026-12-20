@@ -286,3 +286,240 @@ footer {
   color: #183642 !important;
   text-decoration: none !important;
 }
+
+/* ================= SCROLL TO TOP BUTTON ================= */
+.coci-scroll-top {
+  position: fixed;
+  bottom: 120px;
+  right: 30px;
+  background-color: #183642;
+  color: #ffffff !important;
+  border-radius: 50% !important;
+  width: 50px;
+  height: 50px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 24px;
+  text-decoration: none !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  z-index: 999999;
+  outline: none !important;
+  border: none !important;
+  transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.coci-scroll-top:hover,
+.coci-scroll-top:active,
+.coci-scroll-top:focus,
+.coci-scroll-top:visited {
+  border-radius: 50% !important;
+  outline: none !important;
+  color: #ffffff !important;
+  text-decoration: none !important;
+}
+
+.coci-scroll-top:hover {
+  transform: scale(1.1);
+}
+
+.coci-scroll-top:focus-visible {
+  box-shadow: 0 0 0 3px rgba(24, 54, 66, 0.35), 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+/* ================= ADD EVENT CTA BAR & BUTTON ================= */
+.coci-cta-row {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.coci-cta-row-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.coci-cta-text {
+  color: #555555;
+  font-size: 14px;
+}
+
+.coci-cta-btn {
+  background-color: #183642;
+  color: #ffffff !important;
+  padding: 6px 15px;
+  border-radius: 6px;
+  text-decoration: none !important;
+  font-weight: 500;
+  font-size: 13.5px;
+  display: inline-block;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+.coci-cta-btn:hover {
+  background-color: #122933;
+  color: #ffffff !important;
+  text-decoration: none !important;
+}
+
+.coci-cta-btn-plus {
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+/* ================= SIDEBAR BRANDING & INFO ================= */
+.coci-sidebar-logo {
+  padding: 4px 0 14px 0;
+}
+
+.coci-sidebar-logo img {
+  width: 240px;
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+.coci-sidebar-hr {
+  margin: 12px 0 8px 0;
+  border: none;
+  border-top: 1px solid rgba(24, 54, 66, 0.14);
+}
+
+.coci-sidebar-info {
+  margin-top: 8px;
+  padding-top: 6px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #5a6b75;
+}
+
+.coci-sidebar-info p {
+  margin: 0;
+}
+
+.coci-sidebar-info strong {
+  color: #183642;
+}
+
+.coci-sidebar-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.coci-sidebar-metric {
+  background-color: #f0f4f8;
+  border: 1px solid #d9e3ec;
+  border-radius: 8px;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.coci-sidebar-metric-val {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  color: #183642;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.coci-sidebar-metric-lbl {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  color: #5a6b75;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-top: 2px;
+}
+
+.coci-sidebar-version {
+  margin-top: 10px !important;
+  font-size: 12.5px;
+  color: #7a8b95;
+}
+
+/* ================= HOME SUBTITLE & EVENT LINKS ================= */
+.coci-home-subtitle {
+  text-align: left;
+  color: gray;
+  margin-bottom: 40px;
+  font-weight: normal;
+  line-height: 1.5;
+}
+
+.coci-event-link {
+  color: #183642 !important;
+  text-decoration: underline !important;
+}
+
+/* ================= PROGRESS LOG & CFP VIEWER ================= */
+.coci-progress-box {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 20px;
+  background-color: #f4f6f9;
+  padding: 15px;
+  border-radius: 5px;
+  border: 1px solid #dddddd;
+}
+
+.coci-progress-gif {
+  margin-right: 15px;
+  margin-top: 5px;
+}
+
+.coci-progress-log {
+  font-size: 14px;
+  font-family: monospace;
+  color: #333333;
+}
+
+.coci-cfp-meta {
+  font-size: 13px;
+  color: #555555;
+  background-color: #f8f9fa;
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  margin-bottom: 12px;
+}
+
+.coci-cfp-missing {
+  background-color: #fdfaf6;
+  border: 1px solid #fae8d2;
+  border-left: 5px solid #d97706;
+  border-radius: 6px;
+  padding: 20px 24px;
+  margin-top: 15px;
+  margin-bottom: 20px;
+}
+
+.coci-cfp-missing h5 {
+  color: #92400e;
+  margin-top: 0;
+  margin-bottom: 8px;
+}
+
+.coci-cfp-missing p {
+  color: #78350f;
+  font-size: 14.5px;
+  margin-bottom: 0;
+  line-height: 1.6;
+}
+
+.coci-cfp-box {
+  white-space: pre-wrap;
+  font-family: monospace;
+  background-color: #f4f6f9;
+  padding: 15px;
+  border-radius: 5px;
+  border: 1px solid #dddddd;
+}

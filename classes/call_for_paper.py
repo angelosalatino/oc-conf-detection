@@ -65,7 +65,7 @@ class CallForPaper:
         email_pattern = re.compile(r'([a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+)')
         text = email_pattern.sub(r'<a href="mailto:\1">\1</a>', text)
         
-        return f"<div style='white-space: pre-wrap; font-family: monospace; background-color: #f4f6f9; padding: 15px; border-radius: 5px; border: 1px solid #ddd;'>{text}</div>"
+        return f"<div class='coci-cfp-box'>{text}</div>"
 
     def __str__(self):
         return self.text

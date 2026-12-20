@@ -689,20 +689,10 @@ else:
                 with add_btn_col:
                     st.markdown(
                         """
-                        <div style="display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-bottom: 8px;">
-                          <span style="color: #666; font-size: 14px;">Did not find the event of your interest?</span>
-                          <a href="Add_Events" target="_self" style="
-                            background-color: #183642;
-                            color: #ffffff !important;
-                            padding: 6px 14px;
-                            border-radius: 6px;
-                            text-decoration: none;
-                            font-weight: 500;
-                            font-size: 13.5px;
-                            display: inline-block;
-                            white-space: nowrap;
-                          ">
-                            <span style="color: #ffffff; font-weight: bold; margin-right: 4px;">+</span><span style="color: #ffffff;">Add Event</span>
+                        <div class="coci-cta-row">
+                          <span class="coci-cta-text">Did not find the event of your interest?</span>
+                          <a href="Add_Events" target="_self" class="coci-cta-btn">
+                            <span class="coci-cta-btn-plus">+</span>Add Event
                           </a>
                         </div>
                         """,
@@ -716,19 +706,10 @@ else:
                     st.info("No matching events found in the database.")
                     st.markdown(
                         """
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
-                          <span style="color: #555; font-size: 14.5px;">Did not find the event of your interest?</span>
-                          <a href="Add_Events" target="_self" style="
-                            background-color: #183642;
-                            color: #ffffff !important;
-                            padding: 6px 16px;
-                            border-radius: 6px;
-                            text-decoration: none;
-                            font-weight: 500;
-                            font-size: 14px;
-                            display: inline-block;
-                          ">
-                            <span style="color: #ffffff; font-weight: bold; margin-right: 4px;">+</span><span style="color: #ffffff;">Add Event</span>
+                        <div class="coci-cta-row-between">
+                          <span class="coci-cta-text">Did not find the event of your interest?</span>
+                          <a href="Add_Events" target="_self" class="coci-cta-btn">
+                            <span class="coci-cta-btn-plus">+</span>Add Event
                           </a>
                         </div>
                         """,
@@ -762,26 +743,6 @@ else:
                                 st.rerun()
 
     # Anchor to scroll up
-    st.markdown(
-        """
-        <a href="#top" title="Scroll to top" style="
-            position: fixed;
-            bottom: 120px;
-            right: 30px;
-            background-color: #183642;
-            color: white;
-            border-radius: 50%;
-            width: 50px;
-            height: 50px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-size: 24px;
-            text-decoration: none;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
-            z-index: 999999;
-        ">↑</a>
-        """, unsafe_allow_html=True
-    )
+    st.markdown('<a href="#top" title="Scroll to top" class="coci-scroll-top">↑</a>', unsafe_allow_html=True)
 
 vis.render_footer()

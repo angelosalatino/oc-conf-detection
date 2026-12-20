@@ -132,15 +132,15 @@ class CoreVisualiser:
         if visible_nav_pages:
             st.markdown(
                 f"""
-                <div style="padding: 4px 0 14px 0;">
-                    <img src="{image_string}" alt="COCI Logo" style="width: 240px; max-width: 100%; height: auto; display: block;" />
+                <div class="coci-sidebar-logo">
+                    <img src="{image_string}" alt="COCI Logo" />
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
             for p in visible_nav_pages:
                 st.page_link(p, label=p.title, width="stretch")
-            st.markdown("<hr style='margin: 12px 0 8px 0; border: none; border-top: 1px solid rgba(24, 54, 66, 0.14);' />", unsafe_allow_html=True)
+            st.markdown("<hr class='coci-sidebar-hr' />", unsafe_allow_html=True)
         else:
             st.markdown(
                 """
@@ -168,18 +168,24 @@ class CoreVisualiser:
                     if counts is not None:
                         n_events, n_orgs = counts
                         stats_html = (
-                            f'<p style="margin-top: 10px; margin-bottom: 0;">'
-                            f'Currently, <strong style="color: #183642;">{n_events:,}</strong> events are indexed in COCI, '
-                            f'and <strong style="color: #183642;">{n_orgs:,}</strong> unique organisers.'
-                            f'</p>'
+                            f'<div class="coci-sidebar-metrics">'
+                            f'<div class="coci-sidebar-metric">'
+                            f'<span class="coci-sidebar-metric-val">{int(n_events):,}</span>'
+                            f'<span class="coci-sidebar-metric-lbl">Events</span>'
+                            f'</div>'
+                            f'<div class="coci-sidebar-metric">'
+                            f'<span class="coci-sidebar-metric-val">{int(n_orgs):,}</span>'
+                            f'<span class="coci-sidebar-metric-lbl">Organisers</span>'
+                            f'</div>'
+                            f'</div>'
                         )
         except Exception:
             pass
 
         app_version = get_app_version()
         version_html = (
-            f'<p style="margin-top: 10px; margin-bottom: 0; font-size: 12.5px; color: #7a8b95;">'
-            f'Version <strong style="color: #183642;">{html.escape(app_version)}</strong>'
+            f'<p class="coci-sidebar-version">'
+            f'Version <strong>{html.escape(app_version)}</strong>'
             f'</p>'
             if app_version and app_version != "unknown"
             else ""
@@ -187,15 +193,9 @@ class CoreVisualiser:
 
         st.markdown(
             f"""
-            <div style="
-                margin-top: 8px;
-                padding-top: 6px;
-                font-size: 14px;
-                line-height: 1.55;
-                color: #5a6b75;
-            ">
-                <p style="margin: 0;">
-                    <strong style="color: #183642;">COCI</strong>
+            <div class="coci-sidebar-info">
+                <p>
+                    <strong>COCI</strong>
                     <em>(Conference Organisers and Content Identifier)</em> uses AI and scholarly registries
                     to extract, explore, and audit conference metadata, topics, and organising committees
                     from Calls for Papers.
@@ -337,13 +337,13 @@ class ConferenceVisualiser(CoreVisualiser):
         if len(conf.series) > 0:
             import urllib.parse
             encoded_series = urllib.parse.quote(conf.series.strip(), safe="")
-            description += f"<a href='Explore_Events?series={encoded_series}' target='_self' style='color: #183642; text-decoration: underline;'>{html.escape(conf.series)}</a>"
+            description += f"<a href='Explore_Events?series={encoded_series}' target='_self' class='coci-event-link'>{html.escape(conf.series)}</a>"
         if len(conf.acronym) > 0:
             description += f" ({html.escape(conf.acronym)})"
         if len(conf.colocated) > 0:
             import urllib.parse
             encoded_colocated = urllib.parse.quote(conf.colocated.strip(), safe="")
-            description += f"<br> co-located with <a href='Explore_Events?colocated={encoded_colocated}' target='_self' style='color: #183642; text-decoration: underline;'>{html.escape(conf.colocated)}</a>"
+            description += f"<br> co-located with <a href='Explore_Events?colocated={encoded_colocated}' target='_self' class='coci-event-link'>{html.escape(conf.colocated)}</a>"
         if len(conf.location) > 0:
             description += f"<br> held in {conf.location}"
         if len(conf.year) > 0:
@@ -984,7 +984,7 @@ class ConferenceVisualiser(CoreVisualiser):
             else:
                 source_badge = ""
             st.markdown(
-                f"<div style='font-size: 13px; color: #555; background-color: #f8f9fa; padding: 8px 14px; border-radius: 6px; border: 1px solid #e2e8f0; margin-bottom: 12px;'>"
+                f"<div class='coci-cfp-meta'>"
                 f"🕒 <b>Processed:</b> {formatted_time}{source_badge}"
                 f"</div>",
                 unsafe_allow_html=True
@@ -1070,9 +1070,9 @@ class ConferenceVisualiser(CoreVisualiser):
                                 logs.append(message)
                                 logs_html = "<br>".join([f"&gt; {msg}" for msg in logs])
                                 spinner_html = f'''
-                                <div style="display: flex; align-items: flex-start; margin-bottom: 20px; background-color: #f4f6f9; padding: 15px; border-radius: 5px; border: 1px solid #ddd;">
-                                    <img src="{self.render_image('assets/gifs/cooking.gif')}" width="60" height="60" style="margin-right: 15px; margin-top: 5px;" />
-                                    <div style="font-size: 14px; font-family: monospace; color: #333;">
+                                <div class="coci-progress-box">
+                                    <img src="{self.render_image('assets/gifs/cooking.gif')}" width="60" height="60" class="coci-progress-gif" />
+                                    <div class="coci-progress-log">
                                         {logs_html}
                                     </div>
                                 </div>
@@ -1155,9 +1155,9 @@ class ConferenceVisualiser(CoreVisualiser):
         else:
             st.markdown(
                 """
-                <div style='background-color: #fdfaf6; border: 1px solid #fae8d2; border-left: 5px solid #d97706; border-radius: 6px; padding: 20px 24px; margin-top: 15px; margin-bottom: 20px;'>
-                    <h5 style='color: #92400e; margin-top: 0; margin-bottom: 8px;'>📄 Call for Papers text not available</h5>
-                    <p style='color: #78350f; font-size: 14.5px; margin-bottom: 0; line-height: 1.6;'>
+                <div class="coci-cfp-missing">
+                    <h5>📄 Call for Papers text not available</h5>
+                    <p>
                         Apologies, no call for papers saved at the time it was processed. You may add one by reprocessing this event.
                     </p>
                 </div>

@@ -46,10 +46,10 @@ def render_home():
 
     st.title(config['APP']['app_name'])
     st.markdown(
-        f"<h4 style='text-align: left; color: gray; margin-bottom: 40px; font-weight: normal; line-height: 1.5;'>"
-        f"Welcome to the Conference Organisers and Content Identifier (COCI). "
-        f"Select one of the tools below or use the sidebar navigation to get started."
-        f"</h4>",
+        "<h4 class='coci-home-subtitle'>"
+        "Welcome to the Conference Organisers and Content Identifier (COCI). "
+        "Select one of the tools below or use the sidebar navigation to get started."
+        "</h4>",
         unsafe_allow_html=True
     )
 

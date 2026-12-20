@@ -184,9 +184,9 @@ def main():
                     logs.append(message)
                     logs_html = "<br>".join([f"&gt; {msg}" for msg in logs])
                     spinner_html = f'''
-                    <div style="display: flex; align-items: flex-start; margin-bottom: 20px; background-color: #f4f6f9; padding: 15px; border-radius: 5px; border: 1px solid #ddd;">
-                        <img src="{vis.render_image('assets/gifs/cooking.gif')}" width="60" height="60" style="margin-right: 15px; margin-top: 5px;" />
-                        <div style="font-size: 14px; font-family: monospace; color: #333;">
+                    <div class="coci-progress-box">
+                        <img src="{vis.render_image('assets/gifs/cooking.gif')}" width="60" height="60" class="coci-progress-gif" />
+                        <div class="coci-progress-log">
                             {logs_html}
                         </div>
                     </div>
@@ -312,9 +312,9 @@ def main():
                             file_logs.append(message)
                             logs_html = "<br>".join([f"&gt; {html.escape(str(msg))}" for msg in file_logs])
                             spinner_html = f'''
-                            <div style="display: flex; align-items: flex-start; margin-bottom: 20px; background-color: #f4f6f9; padding: 15px; border-radius: 5px; border: 1px solid #ddd;">
-                                <img src="{vis.render_image('assets/gifs/cooking.gif')}" width="60" height="60" style="margin-right: 15px; margin-top: 5px;" />
-                                <div style="font-size: 14px; font-family: monospace; color: #333;">
+                            <div class="coci-progress-box">
+                                <img src="{vis.render_image('assets/gifs/cooking.gif')}" width="60" height="60" class="coci-progress-gif" />
+                                <div class="coci-progress-log">
                                     {logs_html}
                                 </div>
                             </div>
