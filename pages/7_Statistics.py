@@ -111,9 +111,13 @@ topics_counter = Counter()
 external_links = {"DBLP": 0, "AIDA": 0, "ConfIDent": 0}
 verified_orgs_count = 0
 total_org_assignments = 0
+loaded_timestamps = []
 
 for doc in raw_events:
     processed = doc.get("processed", {})
+    ts_raw = doc.get("created_at") or doc.get("processed_at")
+    if ts_raw:
+        loaded_timestamps.append(ts_raw)
     
     # Year
     year = str(processed.get("year", "")).strip()
@@ -283,6 +287,115 @@ with col_links:
         ]
     })
     st.dataframe(link_df, width="stretch", hide_index=True)
+
+st.divider()
+
+# ----------------- SECTION 4: EVENT LOADING FREQUENCY -----------------
+freq_head_col, freq_range_col, freq_ctrl_col = st.columns([2.2, 1.1, 1.9], vertical_alignment="center")
+with freq_head_col:
+    st.markdown("#### 📈 Event Loading Frequency")
+with freq_range_col:
+    freq_range = st.selectbox(
+        "Time range",
+        options=["All time", "Last month", "Last 6 months", "Last year"],
+        index=0,
+        label_visibility="collapsed",
+        key="stats_loading_range",
+    )
+with freq_ctrl_col:
+    freq_granularity = st.radio(
+        "Granularity",
+        options=["Daily", "Weekly", "Monthly", "Yearly"],
+        index=1,
+        horizontal=True,
+        label_visibility="collapsed",
+        key="stats_loading_granularity",
+    )
+
+parsed_ts = pd.to_datetime(pd.Series(loaded_timestamps), utc=True, errors="coerce").dropna() if loaded_timestamps else pd.Series(dtype="datetime64[ns, UTC]")
+if parsed_ts.empty:
+    st.info("No loading timestamps (`created_at` / `processed_at`) are recorded for the indexed events yet.")
+else:
+    ts_naive = parsed_ts.dt.tz_localize(None)
+    now_naive = pd.Timestamp.now("UTC").tz_localize(None)
+    cutoff = None
+    if freq_range == "Last month":
+        cutoff = now_naive - pd.DateOffset(months=1)
+    elif freq_range == "Last 6 months":
+        cutoff = now_naive - pd.DateOffset(months=6)
+    elif freq_range == "Last year":
+        cutoff = now_naive - pd.DateOffset(years=1)
+
+    if cutoff is not None:
+        ts_filtered = ts_naive[ts_naive >= cutoff]
+    else:
+        ts_filtered = ts_naive
+
+    if ts_filtered.empty:
+        st.info(f"No events were loaded during **{freq_range.lower()}**.")
+    else:
+        ones = pd.Series(1, index=ts_filtered).sort_index()
+
+        if freq_granularity == "Daily":
+            counts = ones.resample("D").sum()
+            if cutoff is not None:
+                full_idx = pd.date_range(start=cutoff.normalize(), end=now_naive.normalize(), freq="D")
+                counts = counts.reindex(full_idx, fill_value=0)
+            freq_df = pd.DataFrame(
+                {"Events Loaded": counts.values},
+                index=counts.index.strftime("%Y-%m-%d"),
+            )
+            freq_df.index.name = "Date"
+            unit_label = "daily"
+        elif freq_granularity == "Weekly":
+            # Group by Monday-starting calendar weeks and fill quiet weeks with 0
+            counts = ones.resample("W-MON", label="left", closed="left").sum()
+            if cutoff is not None:
+                start_mon = (cutoff - pd.Timedelta(days=cutoff.weekday())).normalize()
+                end_mon = (now_naive - pd.Timedelta(days=now_naive.weekday())).normalize()
+                full_idx = pd.date_range(start=start_mon, end=end_mon, freq="W-MON")
+                counts = counts.reindex(full_idx, fill_value=0)
+            freq_df = pd.DataFrame(
+                {"Events Loaded": counts.values},
+                index=counts.index.strftime("%Y-%m-%d"),
+            )
+            freq_df.index.name = "Week Starting"
+            unit_label = "weekly (week starting Monday)"
+        elif freq_granularity == "Monthly":
+            counts = ones.resample("MS").sum()
+            if cutoff is not None:
+                start_ms = cutoff.replace(day=1).normalize()
+                end_ms = now_naive.replace(day=1).normalize()
+                full_idx = pd.date_range(start=start_ms, end=end_ms, freq="MS")
+                counts = counts.reindex(full_idx, fill_value=0)
+            freq_df = pd.DataFrame(
+                {"Events Loaded": counts.values},
+                index=counts.index.strftime("%Y-%m"),
+            )
+            freq_df.index.name = "Month"
+            unit_label = "monthly"
+        else:
+            counts = ones.resample("YS").sum()
+            if cutoff is not None:
+                start_ys = cutoff.replace(month=1, day=1).normalize()
+                end_ys = now_naive.replace(month=1, day=1).normalize()
+                full_idx = pd.date_range(start=start_ys, end=end_ys, freq="YS")
+                counts = counts.reindex(full_idx, fill_value=0)
+            freq_df = pd.DataFrame(
+                {"Events Loaded": counts.values},
+                index=counts.index.strftime("%Y"),
+            )
+            freq_df.index.name = "Year"
+            unit_label = "yearly"
+
+        missing_ts = total_events - len(parsed_ts)
+        missing_note = f" ({missing_ts} legacy event(s) without timestamps excluded)" if missing_ts > 0 and cutoff is None else ""
+        range_label = freq_range.lower() if cutoff is not None else "all time"
+        st.caption(
+            f"Number of events added to COCI ({range_label}), grouped {unit_label} "
+            f"— {len(ts_filtered):,} event(s){missing_note}."
+        )
+        st.bar_chart(freq_df, color="#2c5d73", height=300)
 
 st.markdown("<div style='height: 30px;'></div>", unsafe_allow_html=True)
 vis.render_footer()
