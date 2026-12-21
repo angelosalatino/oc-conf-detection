@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+import os
 import streamlit as st
 from classes.visualiser import CoreVisualiser
 
@@ -60,6 +61,7 @@ st.markdown(
     * [6. Statistics](#statistics)
     * [7. System Status](#system-status)
     * [8. Writing a COCI-Friendly Call for Papers](#coci-friendly-call-for-papers)
+    * [9. Nomenclature & Event Merging Guidelines](#nomenclature-and-merging-guidelines)
     """,
     unsafe_allow_html=True
 )
@@ -238,6 +240,42 @@ Program Committee
 """,
     language="text"
 )
+
+st.write("")
+
+# Section 9
+st.subheader("9. Nomenclature & Event Merging Guidelines", anchor="nomenclature-and-merging-guidelines")
+st.markdown(
+    "In the context of COCI, scholarly venues follow a well-defined hierarchy. "
+    "Specifically, COCI models this structure explicitly so that conference editions, tracks, and satellite workshops stay cleanly organised.\n\n"
+    "#### Core Definitions\n\n"
+    "* **Conference Series**: A recurring, branded scholarly venue held periodically (typically annually or biennially) under a stable canonical name, independent of edition number, year, or location (e.g., *The Web Conference (TheWebConf)*, *International Semantic Web Conference (ISWC)*, *European Semantic Web Conference (ESWC)*).\n"
+    "* **Conference Edition (Event)**: A single concrete occurrence of a Conference Series in a specific year and location (e.g., *TheWebConf 2022*, *ISWC 2025*). In COCI, each Conference Edition is stored as **one Event record** — either **standalone** (built from a single comprehensive CFP) or **merged** (assembled from multiple track-specific CFPs for that same edition).\n"
+    "* **Track / Sub-Call**: A structural or thematic division *within* a single Conference Edition (e.g., *Research Track*, *Resources Track*, *In-Use Track*, *Industry Track*, *Ph.D. Symposium*, or domain tracks such as *Web*, *Social Media*, and *Semantics*). Tracks are parts of their parent Conference Edition, not independent events.\n"
+    "* **Satellite Event (Workshop)**: An independent scholarly event hosted alongside a Conference Edition (linked in COCI via `co-located with`), with its own title, scope, and organising committee (e.g., *Sci-K 2022*, *Sci-K 2025*).\n"
+    "* **Workshop Series**: A recurring series of a satellite workshop across multiple years (e.g., *Sci-K — Scientific Knowledge*). A Workshop Series is **independent** of any Conference Series and can migrate across different host conferences over time — for instance, *Sci-K* was originally co-located with *TheWebConf* and later moved to *ISWC*.\n\n"
+    "#### What Should (and Should Not) Be Merged\n\n"
+    "Merging is inherently delicate because automatic disambiguation depends on the consistency and quality of the structured metadata (`event_name`, `conference_series`, `year`, `location`, `colocated_with`) extracted by the LLM from heterogeneous CFP texts.\n\n"
+    "##### Worth merging (into a single Conference Edition):\n"
+    "  * Multiple Calls for Papers that clearly belong to the **same Conference Edition and year** — such as *Research Track*, *Resources Track*, *In-Use Track*, *Industry Track*, *Posters & Demos*, *Doctoral Consortium / Ph.D. Symposium*, or thematic tracks (*Web*, *Social Media*, *Semantics*, etc.).\n"
+    "  * Merging consolidates all committee members (preserving each organiser's specific `track_name`), topics, and raw CFP texts under one unified Event record.\n"
+    "##### Should NOT be merged:\n"
+    "  * **Satellite events / workshops into their host conference** (e.g., *Sci-K 2025* must remain a separate Event linked to *ISWC 2025* via `co-located with`, never merged into *ISWC 2025*).\n"
+    "  * **Different editions of the same series** (e.g., *ISWC 2025* and *ISWC 2026* are separate Events under the same Conference Series).\n"
+    "  * **Distinct workshops co-located at the same conference** (each workshop is its own Event and belongs to its own Workshop Series).\n\n"
+    "#### Visual Example: Conference Series, Merged Editions & Migrating Workshop Series\n\n"
+    "Here is a conceptual model for how COCI organises these relationships:\n"
+)
+
+nomenclature_img_path = "assets/images/coci_nomenclature_merging.png"
+if os.path.isfile(nomenclature_img_path):
+    st.image(
+        nomenclature_img_path,
+        caption="Conceptual model: Conference Series, Standalone vs. Merged Conference Editions, and an independent Workshop Series migrating across host conferences.",
+        width="stretch",
+    )
+else:
+    st.info(f"📊 Diagram placeholder — save your exported figure to `{nomenclature_img_path}` to display it here.")
 
 # Scroll to top button
 st.markdown('<a href="#top" title="Scroll to top" class="coci-scroll-top">↑</a>', unsafe_allow_html=True)
