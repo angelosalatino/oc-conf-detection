@@ -258,7 +258,7 @@ with tab_quotas:
                     low_acct = llm_res.get("low_account_remaining")
                     if low_acct is not None:
                         allowance_lbl = f"{reset_period} allowance" if reset_period else "key allowance"
-                        st.error(f"Actual amount left (${float(low_acct):,.2f}) is lower than or equal to the {allowance_lbl}.")
+                        st.error(f"Actual amount left in account (${float(low_acct):,.2f}) is lower than or equal to the {allowance_lbl}.")
                 else:
                     m1, m2, m3 = st.columns(3)
                     with m1:
