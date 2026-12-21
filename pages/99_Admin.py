@@ -8,7 +8,12 @@ import streamlit as st
 
 from classes.visualiser import CoreVisualiser
 from classes.admin_auth import require_admin_auth, trigger_admin_logout
-from classes.status_checks import check_openalex, check_llm_api, format_seconds
+from classes.status_checks import (
+    check_openalex,
+    check_llm_api,
+    format_reset_from_seconds,
+    format_openrouter_reset,
+)
 
 # Ensure configuration is loaded (always re-read config.ini so newly added [ADMIN] keys are picked up)
 config = configparser.ConfigParser()
@@ -184,7 +189,7 @@ with tab_quotas:
                     st.progress(pct_remaining, text=f"{pct_remaining * 100:.1f}% of daily quota remaining")
 
                 if reset_s is not None:
-                    st.caption(f"🕒 Quota resets in **{format_seconds(reset_s)}** (midnight UTC)")
+                    st.caption(f"🕒 Quota resets in **{format_reset_from_seconds(reset_s)}**")
             elif openalex_res["status"] == "online":
                 st.info("OpenAlex is online, but detailed quota headers were not returned for this key.")
                 if openalex_res["raw_rate_limit"]:
@@ -200,40 +205,73 @@ with tab_quotas:
             st.caption(f"Model: `{llm_res['model']}` &nbsp;•&nbsp; API Key: `{llm_res['masked_key']}`")
 
             if llm_res["status"] == "online" and llm_res["provider"] == "OpenRouter":
-                if llm_res["account_remaining"] is not None:
-                    m1, m2, m3 = st.columns(3)
-                    with m1:
-                        st.metric("Remaining Credits", f"${llm_res['account_remaining']:,.2f}")
-                    with m2:
-                        st.metric("Total Used", f"${llm_res['total_usage']:,.2f}")
-                    with m3:
-                        st.metric("Total Purchased", f"${llm_res['total_credits']:,.2f}")
-                    if llm_res["total_credits"] > 0:
-                        pct_rem = max(0.0, min(1.0, llm_res["account_remaining"] / llm_res["total_credits"]))
-                        st.progress(pct_rem, text=f"{pct_rem * 100:.1f}% of account credits remaining")
+                has_key_limit = llm_res["limit"] is not None
+                reset_period = (llm_res.get("limit_reset") or "").strip().lower()
+
+                if has_key_limit:
+                    if reset_period == "monthly":
+                        used_val = llm_res.get("usage_monthly")
+                        used_lbl = "Used This Month"
+                        lim_lbl = "Monthly Limit"
+                    elif reset_period == "weekly":
+                        used_val = llm_res.get("usage_weekly")
+                        used_lbl = "Used This Week"
+                        lim_lbl = "Weekly Limit"
+                    elif reset_period == "daily":
+                        used_val = llm_res.get("usage_daily")
+                        used_lbl = "Used Today"
+                        lim_lbl = "Daily Limit"
+                    else:
+                        used_val = llm_res.get("usage")
+                        used_lbl = "Key Used"
+                        lim_lbl = "Key Limit"
+
+                    if used_val is None and llm_res["limit_remaining"] is not None:
+                        used_val = max(0.0, float(llm_res["limit"]) - float(llm_res["limit_remaining"]))
+
+                    k1, k2, k3 = st.columns(3)
+                    with k1:
+                        rem_str = f"${float(llm_res['limit_remaining']):,.2f}" if llm_res["limit_remaining"] is not None else "—"
+                        st.metric("Key Remaining", rem_str)
+                    with k2:
+                        use_str = f"${float(used_val):,.2f}" if used_val is not None else "—"
+                        st.metric(used_lbl, use_str)
+                    with k3:
+                        st.metric(lim_lbl, f"${float(llm_res['limit']):,.2f}")
+
+                    if float(llm_res["limit"]) > 0 and llm_res["limit_remaining"] is not None:
+                        pct_k = max(0.0, min(1.0, float(llm_res["limit_remaining"]) / float(llm_res["limit"])))
+                        reset_txt = f" of {reset_period} key limit remaining" if reset_period else " of key limit remaining"
+                        st.progress(pct_k, text=f"{pct_k * 100:.1f}%{reset_txt}")
+
+                    reset_info = format_openrouter_reset(reset_period)
+                    meta_line = []
+                    if reset_info:
+                        meta_line.append(f"🕒 Quota resets in **{reset_info}**")
+                    if llm_res.get("limit_reset"):
+                        meta_line.append(f"Reset: **{str(llm_res['limit_reset']).capitalize()}**")
+                    if llm_res["is_free_tier"] is not None:
+                        meta_line.append("Tier: **Free**" if llm_res["is_free_tier"] else "Tier: **Paid**")
+                    if meta_line:
+                        st.caption(" &nbsp;•&nbsp; ".join(meta_line))
+
+                    low_acct = llm_res.get("low_account_remaining")
+                    if low_acct is not None:
+                        allowance_lbl = f"{reset_period} allowance" if reset_period else "key allowance"
+                        st.error(f"Actual amount left (${float(low_acct):,.2f}) is lower than or equal to the {allowance_lbl}.")
                 else:
                     m1, m2, m3 = st.columns(3)
                     with m1:
-                        rem_str = f"${llm_res['limit_remaining']:,.4f}" if llm_res["limit_remaining"] is not None else "Unlimited"
-                        st.metric("Key Remaining", rem_str)
+                        st.metric("Key Remaining", "Unlimited")
                     with m2:
-                        use_str = f"${llm_res['usage']:,.4f}" if llm_res["usage"] is not None else "—"
+                        use_str = f"${float(llm_res['usage']):,.4f}" if llm_res["usage"] is not None else "—"
                         st.metric("Key Used", use_str)
                     with m3:
-                        lim_str = f"${llm_res['limit']:,.2f}" if llm_res["limit"] is not None else "No Cap"
-                        st.metric("Key Limit", lim_str)
+                        st.metric("Key Limit", "No Cap")
 
-                    if llm_res["limit"] is not None and llm_res["limit"] > 0 and llm_res["limit_remaining"] is not None:
-                        pct_rem = max(0.0, min(1.0, float(llm_res["limit_remaining"]) / float(llm_res["limit"])))
-                        st.progress(pct_rem, text=f"{pct_rem * 100:.1f}% of key spending limit remaining")
-
-                meta_parts = []
-                if llm_res["key_label"]:
-                    meta_parts.append(f"Key label: **{llm_res['key_label']}**")
-                if llm_res["is_free_tier"] is not None:
-                    meta_parts.append("Tier: **Free**" if llm_res["is_free_tier"] else "Tier: **Paid**")
-                if meta_parts:
-                    st.caption(" &nbsp;•&nbsp; ".join(meta_parts))
+                    if llm_res["is_free_tier"] is not None:
+                        tier_str = "Tier: **Free**" if llm_res["is_free_tier"] else "Tier: **Paid**"
+                        st.caption(tier_str)
             elif llm_res["status"] == "online":
                 st.info(
                     f"**{llm_res['provider']}** API key is valid and connected (`{llm_res['api_url']}`). "

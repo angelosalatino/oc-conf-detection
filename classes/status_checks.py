@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 import time
+from datetime import datetime, timedelta, timezone
 import requests
 
 
@@ -18,13 +19,47 @@ def format_seconds(seconds) -> str:
         secs = int(float(seconds))
         if secs < 0:
             return "Soon"
-        hrs, rem = divmod(secs, 3600)
+        days, rem = divmod(secs, 86400)
+        hrs, rem = divmod(rem, 3600)
         mins, _ = divmod(rem, 60)
+        if days > 0:
+            return f"{days}d {hrs}h {mins}m"
         if hrs > 0:
             return f"{hrs}h {mins}m"
         return f"{mins}m"
     except Exception:
         return "—"
+
+
+def format_reset_from_seconds(seconds) -> str:
+    try:
+        secs = int(float(seconds))
+        now_utc = datetime.now(timezone.utc)
+        reset_dt = now_utc + timedelta(seconds=max(0, secs))
+        return f"{format_seconds(secs)} ({reset_dt.strftime('%Y-%m-%d %H:%M UTC')})"
+    except Exception:
+        return format_seconds(seconds)
+
+
+def format_openrouter_reset(limit_reset: str) -> str | None:
+    """Compute exact countdown and UTC reset timestamp for OpenRouter's limit_reset interval."""
+    period = (limit_reset or "").strip().lower()
+    if period not in ("daily", "weekly", "monthly"):
+        return None
+    now_utc = datetime.now(timezone.utc)
+    today_midnight = now_utc.replace(hour=0, minute=0, second=0, microsecond=0)
+    if period == "daily":
+        reset_dt = today_midnight + timedelta(days=1)
+    elif period == "weekly":
+        days_until_monday = (7 - today_midnight.weekday()) % 7 or 7
+        reset_dt = today_midnight + timedelta(days=days_until_monday)
+    else:  # monthly -> 1st of next month 00:00 UTC
+        if today_midnight.month == 12:
+            reset_dt = today_midnight.replace(year=today_midnight.year + 1, month=1, day=1)
+        else:
+            reset_dt = today_midnight.replace(month=today_midnight.month + 1, day=1)
+    secs = int((reset_dt - now_utc).total_seconds())
+    return f"{format_seconds(secs)} ({reset_dt.strftime('%Y-%m-%d %H:%M UTC')})"
 
 
 def check_openalex(cfg) -> dict:
@@ -171,11 +206,13 @@ def check_llm_api(cfg) -> dict:
         "latency_ms": None,
         "details": "",
         "usage": None,
+        "usage_daily": None,
+        "usage_weekly": None,
+        "usage_monthly": None,
         "limit": None,
         "limit_remaining": None,
-        "total_credits": None,
-        "total_usage": None,
-        "account_remaining": None,
+        "limit_reset": None,
+        "low_account_remaining": None,
         "key_label": None,
         "is_free_tier": None,
     }
@@ -198,24 +235,29 @@ def check_llm_api(cfg) -> dict:
                 data = resp.json().get("data", {})
                 result["key_label"] = data.get("label")
                 result["usage"] = data.get("usage")
+                result["usage_daily"] = data.get("usage_daily")
+                result["usage_weekly"] = data.get("usage_weekly")
+                result["usage_monthly"] = data.get("usage_monthly")
                 result["limit"] = data.get("limit")
                 result["limit_remaining"] = data.get("limit_remaining")
+                result["limit_reset"] = data.get("limit_reset")
                 result["is_free_tier"] = data.get("is_free_tier")
                 result["details"] = "OpenRouter API key is valid and active."
 
-                # 2. Try account-level credits endpoint (returns total_credits & total_usage if permitted)
-                try:
-                    c_resp = requests.get(f"{api_url}/credits", headers=headers, timeout=6)
-                    if c_resp.status_code == 200:
-                        c_data = c_resp.json().get("data", {})
-                        tot_c = c_data.get("total_credits")
-                        tot_u = c_data.get("total_usage")
-                        if tot_c is not None and tot_u is not None:
-                            result["total_credits"] = float(tot_c)
-                            result["total_usage"] = float(tot_u)
-                            result["account_remaining"] = max(0.0, float(tot_c) - float(tot_u))
-                except Exception:
-                    pass
+                # Silently check if account balance is <= key limit_remaining (never store if higher)
+                if result["limit_remaining"] is not None:
+                    try:
+                        c_resp = requests.get(f"{api_url}/credits", headers=headers, timeout=6)
+                        if c_resp.status_code == 200:
+                            c_data = c_resp.json().get("data", {})
+                            tot_c = c_data.get("total_credits")
+                            tot_u = c_data.get("total_usage")
+                            if tot_c is not None and tot_u is not None:
+                                acct_rem = max(0.0, float(tot_c) - float(tot_u))
+                                if acct_rem <= float(result["limit_remaining"]):
+                                    result["low_account_remaining"] = acct_rem
+                    except Exception:
+                        pass
             elif resp.status_code in (401, 403):
                 result["status"] = "offline"
                 result["details"] = f"Invalid or unauthorized API key (HTTP {resp.status_code})."
