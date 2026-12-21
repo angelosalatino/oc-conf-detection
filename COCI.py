@@ -154,6 +154,7 @@ def main():
         st.Page("pages/7_Statistics.py", title="Statistics", url_path="Statistics"),
     ]
     hidden_pages = [
+        st.Page("pages/97_Curate.py", title="Curate", url_path="Curate"),
         st.Page("pages/98_Status.py", title="Status", url_path="Status"),
         st.Page("pages/99_Admin.py", title="Admin", url_path="Admin"),
     ]

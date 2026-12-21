@@ -252,6 +252,9 @@ class CoreVisualiser:
                     <a href="Status" target="_self" class="coci-settings-item">
                         <span>📡</span><span>System Status</span>
                     </a>
+                    <a href="Curate" target="_self" class="coci-settings-item">
+                        <span>🗂️</span><span>Curate</span>
+                    </a>
                     <a href="Admin" target="_self" class="coci-settings-item">
                         <span>🛠️</span><span>Admin</span>
                     </a>

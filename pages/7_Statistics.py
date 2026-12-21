@@ -26,8 +26,8 @@ def check_page_change(page_name):
     elif st.session_state['current_page'] != page_name:
         st.session_state['current_page'] = page_name
         keys_to_clear = [
-            'selected_event_id', 'selected_organiser_key', 
-            'search_mode', 'search_term', 
+            'selected_event_id', 'selected_organiser_key',
+            'search_mode', 'search_term',
             'org_search_mode', 'org_search_term',
             'selected_openalex_author', 'openalex_search_query'
         ]
@@ -74,7 +74,7 @@ except Exception as e:
     st.stop()
 
 st.markdown("<div id='top' style='height: 20px;'></div>", unsafe_allow_html=True)
-st.title("📊 Statistics & Insights")
+st.title("Statistics & Insights")
 st.markdown("Overview of all conferences, organisers, topics, and external knowledge graph linkages recorded in the COCI database.")
 
 # Fetch events from MongoDB
@@ -82,7 +82,7 @@ st.markdown("Overview of all conferences, organisers, topics, and external knowl
 def fetch_statistics_data(mongo_uri, database_name):
     agg_client = pymongo.MongoClient(mongo_uri)
     agg_db = agg_client[database_name]
-    
+
     events_cursor = agg_db["events"].find({}, {
         "_id": 1,
         "index": 1,
@@ -118,19 +118,19 @@ for doc in raw_events:
     ts_raw = doc.get("created_at") or doc.get("processed_at")
     if ts_raw:
         loaded_timestamps.append(ts_raw)
-    
+
     # Year
     year = str(processed.get("year", "")).strip()
     if year:
         year_counter[year] += 1
     else:
         year_counter["Unknown"] += 1
-        
+
     # Series
     series = str(processed.get("conference_series", "")).strip()
     if series:
         series_counter[series] += 1
-        
+
     # External dataset matches
     if processed.get("DBLP", {}).get("name") or processed.get("DBLP", {}).get("id"):
         external_links["DBLP"] += 1
@@ -138,21 +138,21 @@ for doc in raw_events:
         external_links["AIDA"] += 1
     if processed.get("ConfIDent", {}).get("name") or processed.get("ConfIDent", {}).get("id"):
         external_links["ConfIDent"] += 1
-        
+
     # Organisers
     for org in processed.get("organisers", []):
         total_org_assignments += 1
         name = str(org.get("organiser_name", "")).strip()
         if not name:
             continue
-        
+
         orcid = str(org.get("orcid", "")).strip()
         openalex = str(org.get("openalex_page", "")).strip()
         is_verified = bool(org.get("verified", False))
-        
+
         if is_verified:
             verified_orgs_count += 1
-            
+
         key = orcid or openalex or name.lower()
         if key not in organisers_dict:
             organisers_dict[key] = {
@@ -168,12 +168,12 @@ for doc in raw_events:
             organisers_dict[key]["events_count"] += 1
             if is_verified:
                 organisers_dict[key]["verified"] = True
-                
+
         # Country
         country = str(org.get("organiser_country", "")).strip()
         if country:
             country_counter[country] += 1
-            
+
         # Affiliation
         aff = str(org.get("organiser_affiliation", "")).strip()
         if aff:
@@ -214,12 +214,12 @@ with col_chart_year:
     )
     if "Unknown" in year_counter:
         sorted_years.append("Unknown")
-        
+
     year_df = pd.DataFrame({
         "Year": sorted_years,
         "Conferences": [year_counter[y] for y in sorted_years]
     }).set_index("Year")
-    
+
     st.bar_chart(year_df, color="#183642", height=320)
 
 with col_chart_series:
@@ -276,7 +276,7 @@ with col_topics:
 with col_links:
     st.markdown("#### 🔗 Linked Dataset Matching Coverage")
     st.caption("Conferences linked to established academic dataset registries.")
-    
+
     link_df = pd.DataFrame({
         "Dataset": ["DBLP", "AIDA Dashboard", "ConfIDent"],
         "Matched Events": [external_links["DBLP"], external_links["AIDA"], external_links["ConfIDent"]],
