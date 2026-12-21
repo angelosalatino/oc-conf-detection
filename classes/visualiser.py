@@ -264,6 +264,29 @@ class CoreVisualiser:
         """
         st.markdown(menu_html, unsafe_allow_html=True)
 
+    def render_toc_rail(self, items: list, title: str = "On this page") -> None:
+        """Render a fixed right-hand Table of Contents rail (collapses inline on narrow screens)."""
+        links_html = "".join(
+            f'<li><a href="#{html.escape(anchor)}">{html.escape(label)}</a></li>'
+            for label, anchor in items
+        )
+        st.markdown(
+            f"""
+            <nav class="coci-toc-rail" aria-label="Table of contents">
+                <div class="coci-toc-title">
+                    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M2 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm3.75-1.5a.75.75 0 0 0 0 1.5h8.5a.75.75 0 0 0 0-1.5h-8.5zm0 5a.75.75 0 0 0 0 1.5h8.5a.75.75 0 0 0 0-1.5h-8.5zm0 5a.75.75 0 0 0 0 1.5h8.5a.75.75 0 0 0 0-1.5h-8.5zM3 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-1 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"/>
+                    </svg>
+                    <span>{html.escape(title)}</span>
+                </div>
+                <ul class="coci-toc-list">
+                    {links_html}
+                </ul>
+            </nav>
+            """,
+            unsafe_allow_html=True,
+        )
+
 
 class ConferenceVisualiser(CoreVisualiser):
     def display_main(self, conf: Conference, filename: str = None, storage = None) -> None:

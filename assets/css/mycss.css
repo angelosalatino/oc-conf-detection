@@ -494,3 +494,94 @@ footer {
   border-radius: 5px;
   border: 1px solid #dddddd;
 }
+
+/* ================= FIXED RIGHT TABLE OF CONTENTS RAIL ================= */
+html {
+  scroll-behavior: smooth;
+}
+
+.coci-toc-rail {
+  position: fixed;
+  top: 76px;
+  right: 24px;
+  width: 248px;
+  max-height: calc(100vh - 215px);
+  overflow-y: auto;
+  background: #ffffff;
+  border: none;
+  border-left: 1px solid #dce2e8;
+  border-radius: 0;
+  padding: 4px 0 8px 0;
+  box-shadow: none;
+  z-index: 99990;
+}
+
+.coci-toc-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #24292f;
+  margin: 0 0 8px 0;
+  padding: 2px 12px 4px 16px;
+}
+
+.coci-toc-title svg {
+  width: 15px;
+  height: 15px;
+  color: #24292f;
+  flex-shrink: 0;
+}
+
+.coci-toc-list {
+  list-style: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.coci-toc-list li {
+  margin: 0;
+  padding: 0;
+}
+
+.coci-toc-list a {
+  display: block;
+  padding: 5px 12px 5px 15px;
+  margin-left: -1px;
+  border-left: 2.5px solid transparent;
+  border-radius: 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: #4b5563 !important;
+  text-decoration: none !important;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.coci-toc-list a:hover,
+.coci-toc-list a:focus {
+  background-color: transparent;
+  border-left-color: #183642;
+  color: #183642 !important;
+  font-weight: 600;
+  text-decoration: none !important;
+  outline: none;
+}
+
+@media (min-width: 1101px) {
+  [data-testid="stMainBlockContainer"]:has(.coci-toc-rail) {
+    padding-right: 300px !important;
+  }
+}
+
+@media (max-width: 1100px) {
+  .coci-toc-rail {
+    position: static;
+    width: 100%;
+    max-height: none;
+    margin: 8px 0 20px 0;
+  }
+}

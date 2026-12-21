@@ -46,26 +46,20 @@ st.markdown(
     f"enrichment, search, and audit of scholarly conference metadata and academic organiser records."
 )
 
-st.divider()
-
-# Table of Contents
-st.markdown("### Table of Contents")
-st.markdown(
-    """
-    * [1. Processing Modes](#processing-modes)
-    * [2. Key Data Extracted & External Indexes](#key-data-extracted)
-    * [3. Topic Extraction and FAISS Matching](#topic-extraction-and-faiss-matching)
-    * [4. Organiser Matching and Verification](#organiser-matching-and-verification)
-    * [5. Database Storage, Merging, and Reprocessing](#database-storage-and-parallel-call-for-papers)
-    * [6. Search, Exploration, and Export Pipelines](#search-and-exploration-pipelines)
-    * [7. Researcher Auditing Integrations](#researcher-auditing-integrations)
-    * [8. Statistics and Insights](#statistics-and-insights)
-    * [9. System Status, Curation & Administration](#system-status-and-api-monitoring)
-    * [10. Rebranding COCI](#rebranding-coci)
-    * [11. The Team](#the-team)
-    """,
-    unsafe_allow_html=True
-)
+# Fixed right-hand Table of Contents rail
+vis.render_toc_rail([
+    ("1. Processing Modes", "processing-modes"),
+    ("2. Key Data Extracted & External Indexes", "key-data-extracted"),
+    ("3. Topic Extraction & FAISS Matching", "topic-extraction-and-faiss-matching"),
+    ("4. Organiser Matching & Verification", "organiser-matching-and-verification"),
+    ("5. Storage, Merging & Reprocessing", "database-storage-and-parallel-call-for-papers"),
+    ("6. Search, Exploration & Export", "search-and-exploration-pipelines"),
+    ("7. Researcher Auditing", "researcher-auditing-integrations"),
+    ("8. Statistics & Insights", "statistics-and-insights"),
+    ("9. Status, Curation & Admin", "system-status-and-api-monitoring"),
+    ("10. Rebranding COCI", "rebranding-coci"),
+    ("11. The Team", "the-team"),
+])
 
 st.divider()
 

@@ -47,24 +47,18 @@ st.markdown(
     f"This guide contains step-by-step instructions on how to use the different sections of the application."
 )
 
-st.divider()
-
-# Table of Contents
-st.markdown("### Table of Contents")
-st.markdown(
-    """
-    * [1. Getting Started: The Hub Landing Page](#getting-started-the-hub-landing-page)
-    * [2. Add Events](#add-events)
-    * [3. Explore Events](#explore-events)
-    * [4. Search Organiser](#search-organiser)
-    * [5. Audit Researcher](#audit-researcher)
-    * [6. Statistics](#statistics)
-    * [7. System Status](#system-status)
-    * [8. Writing a COCI-Friendly Call for Papers](#coci-friendly-call-for-papers)
-    * [9. Nomenclature & Event Merging Guidelines](#nomenclature-and-merging-guidelines)
-    """,
-    unsafe_allow_html=True
-)
+# Fixed right-hand Table of Contents rail
+vis.render_toc_rail([
+    ("1. Hub Landing Page", "getting-started-the-hub-landing-page"),
+    ("2. Add Events", "add-events"),
+    ("3. Explore Events", "explore-events"),
+    ("4. Search Organiser", "search-organiser"),
+    ("5. Audit Researcher", "audit-researcher"),
+    ("6. Statistics", "statistics"),
+    ("7. System Status", "system-status"),
+    ("8. COCI-Friendly CFP", "coci-friendly-call-for-papers"),
+    ("9. Nomenclature & Merging", "nomenclature-and-merging-guidelines"),
+])
 
 st.divider()
 
