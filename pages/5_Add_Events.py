@@ -241,13 +241,14 @@ def main():
         # ---------------- TAB 1: UPLOAD FILES (SINGLE OR MULTIPLE) ----------------
         with tab_upload:
             st.markdown("Upload one or more `.txt` Call for Papers files. A single file opens directly into its event visualisation; multiple files are processed sequentially (auto-merging complementary tracks) and listed with links to explore each event in a new tab.")
+            st.session_state.setdefault("cfp_uploader_key", 0)
             b_left, b_main, b_right = st.columns([1, 2, 1])
             with b_main:
                 uploaded_files = st.file_uploader(
                     "Choose one or more .txt files",
                     type=["txt"],
                     accept_multiple_files=True,
-                    key="cfp_files_uploader"
+                    key=f"cfp_files_uploader_{st.session_state['cfp_uploader_key']}"
                 )
                 st.caption("**Cached**: Uses cache if available. **Mild Force**: Reuses LLM extractions but reruns matching. **Force**: Reprocesses everything from scratch.")
                 batch_mode = st.radio(
@@ -271,6 +272,7 @@ def main():
                     batch_clear = st.button("Clear", type="secondary", width="stretch", key="upload_clear_btn")
 
             if batch_clear:
+                st.session_state['cfp_uploader_key'] += 1
                 st.session_state['batch_results'] = None
                 st.rerun()
 
@@ -453,18 +455,19 @@ def main():
         # ---------------- TAB 2: PASTE CALL FOR PAPERS ----------------
         with tab_paste:
             st.markdown("Paste the raw Call for Papers text directly below — no need to create a `.txt` file.")
+            st.session_state.setdefault("paste_form_key", 0)
             p_left, p_main, p_right = st.columns([1, 3, 1])
             with p_main:
                 pasted_label = st.text_input(
                     "Optional source label (e.g., eswc2027_research)",
                     placeholder="Leave blank to auto-generate a timestamped label",
-                    key="paste_label_input"
+                    key=f"paste_label_input_{st.session_state['paste_form_key']}"
                 )
                 pasted_text = st.text_area(
                     "Call for Papers Text",
                     height=320,
                     placeholder="Paste the full Call for Papers text here...\n\nTip: Include the conference name/series, dates (with year), and location at the very top for accurate automatic merging.",
-                    key="paste_cfp_textarea"
+                    key=f"paste_cfp_textarea_{st.session_state['paste_form_key']}"
                 )
                 st.caption("ℹ️ Pasted Calls for Papers always run in **Force** mode through the full LLM and OpenAlex pipeline, then automatically check MongoDB for matching same-year events to merge.")
 
@@ -475,8 +478,7 @@ def main():
                     paste_clear = st.button("Clear", type="secondary", width="stretch", key="paste_clear_btn")
 
             if paste_clear:
-                st.session_state['paste_cfp_textarea'] = ""
-                st.session_state['paste_label_input'] = ""
+                st.session_state['paste_form_key'] += 1
                 st.rerun()
 
             if paste_submitted:
