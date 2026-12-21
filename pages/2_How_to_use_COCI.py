@@ -155,7 +155,8 @@ st.markdown(
     "1. **Top-Level Metrics**: View summary counters for **Total Conferences**, **Unique Organisers**, **Conference Series**, and **Total Roles Assigned** across all indexed tracks.\n"
     "2. **Events & Series Charts**: Explore interactive bar charts showing the chronological distribution of **Events per Year** and the **Top Conference Series** in the database.\n"
     "3. **Organiser Demographics**: Inspect the **Most Frequent Organisers** table (listing affiliations, countries, number of events organised, and verification badges) alongside the **Top Organiser Countries** chart.\n"
-    "4. **Topics & Linked Dataset Coverage**: Review the most frequent **Common Tracks & Topic Keywords**, and check the **Linked Dataset Matching Coverage** table showing the number and percentage of conferences matched to **DBLP**, **AIDA Dashboard**, and **ConfIDent**."
+    "4. **Topics & Linked Dataset Coverage**: Review the most frequent **Common Tracks & Topic Keywords**, and check the **Linked Dataset Matching Coverage** table showing the number and percentage of conferences matched to **DBLP**, **AIDA Dashboard**, and **ConfIDent**.\n"
+    "5. **Event Loading Frequency**: At the bottom of the page, inspect how frequently events have been loaded into COCI over time. Use the controls to switch between **Daily**, **Weekly** *(default)*, **Monthly**, and **Yearly** grouping, and filter by **All time**, **Last month**, **Last 6 months**, or **Last year**."
 )
 
 st.write("")
@@ -163,11 +164,11 @@ st.write("")
 # Section 7
 st.subheader("7. System Status", anchor="system-status")
 st.markdown(
-    "The **System Status** page lets you monitor live service health and API quota balances directly inside COCI:\n\n"
-    "1. **Service Connectivity**: Displays real-time operational badges and response latencies for **MongoDB**, **OpenAlex API**, **LLM API** (OpenRouter / OpenAI), **PubPeer API**, and **Retraction Watch (Crossref API)**.\n"
-    "2. **OpenAlex Daily Quota**: Shows your remaining daily OpenAlex budget, amount used today, daily limit, progress bar, and countdown until the midnight UTC reset.\n"
-    "3. **LLM API Credits**: Displays your remaining **OpenRouter** credits/key spending limit and usage (or verifies OpenAI API authentication with a direct link to the OpenAI billing dashboard).\n"
-    "4. **Manual Refresh**: Click **🔄 Refresh Status** at any time to re-run all connectivity and quota checks."
+    "The **System Status** page (accessible from the Hub landing page or the top-right settings gear `⚙️` menu) lets you monitor live service health directly inside COCI:\n\n"
+    "1. **Build & Version Info**: Displays the deployed COCI version (also shown in the left sidebar under the live event and organiser counts) along with the active Git commit hash and date.\n"
+    "2. **Service Connectivity**: Displays real-time operational badges and response latencies for **MongoDB**, **OpenAlex API**, **LLM API** (OpenRouter / OpenAI), **PubPeer API**, and **Retraction Watch (Crossref API)**.\n"
+    "3. **Manual Refresh**: Click **🔄 Refresh Status** at any time to re-run all connectivity checks.\n\n"
+    "*(Note: Protected **Curate** tools for editing/merging live database records and **Admin** tools for API quotas/credits and service restarts are also accessible to authorised users via the top-right settings gear `⚙️` menu.)*"
 )
 
 st.write("")

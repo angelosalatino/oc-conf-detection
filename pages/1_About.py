@@ -60,7 +60,7 @@ st.markdown(
     * [6. Search, Exploration, and Export Pipelines](#search-and-exploration-pipelines)
     * [7. Researcher Auditing Integrations](#researcher-auditing-integrations)
     * [8. Statistics and Insights](#statistics-and-insights)
-    * [9. System Status & API Monitoring](#system-status-and-api-monitoring)
+    * [9. System Status, Curation & Administration](#system-status-and-api-monitoring)
     * [10. Rebranding COCI](#rebranding-coci)
     * [11. The Team](#the-team)
     """,
@@ -127,7 +127,7 @@ st.subheader("5. Database Storage, Merging, and Reprocessing", anchor="database-
 st.markdown(
     "The system supports flexible storage configurations (`file`, `mongodb`, or `both`) and preserves full provenance across multiple track calls and updates:\n\n"
     "* **Single-File, Multi-File Batch & Paste Workflows**: In **Add Events**, uploading a single `.txt` file opens the full interactive event visualisation immediately; uploading multiple `.txt` files runs a sequential batch pipeline with a live progress log, automatic Tier 1 canonical merging, and a summary list with **Explore ↗** buttons; and the **Paste Call for Papers** tab lets users submit raw text directly.\n"
-    "* **Canonical Event Disambiguation & Manual Admin Merge**: Within the same year, COCI normalises `event_name` and `conference_series` (stripping edition ordinals like `24th`, years, parenthetical acronyms, and punctuation) while guarding against merging co-located workshops into main conferences and treating online/virtual/TBA locations as neutral. Exact canonical matches auto-merge directly; 80%–99% fuzzy matches prompt for user confirmation. Administrators can also manually merge any two events via the hidden `/Admin` panel (**🔗 Merge Two Events**, where the Target Event's metadata takes precedence).\n"
+    "* **Canonical Event Disambiguation & Manual Curation Merge**: Within the same year, COCI normalises `event_name` and `conference_series` (stripping edition ordinals like `24th`, years, parenthetical acronyms, and punctuation) while guarding against merging co-located workshops into main conferences and treating online/virtual/TBA locations as neutral. Exact canonical matches auto-merge directly; 80%–99% fuzzy matches prompt for user confirmation. Curators can also manually inspect, delete, or merge any two events via the password-protected **Curate** panel (`/Curate` → **🔗 Merge Two Events**, where the Target Event's metadata takes precedence).\n"
     "* **Parallel CFP Arrays & Multi-CFP Viewer**: Stored MongoDB documents preserve every distinct Call for Papers text in a parallel `cfps` array synchronised 1-to-1 with source file stems (`filenames`). All merged CFPs are rendered in collapsible sections inside the **Read Call for Papers** tab.\n"
     "* **Track-Aware Metadata Merging**: When complementary track CFPs for the same conference and year are processed, COCI deduplicates and merges organisers (preserving verified status, enriching missing ORCID/OpenAlex IDs, upgrading generic tracks, and combining distinct track roles such as `Research Track Chair; Workshop Chair`), batch-fetches live OpenAlex `h-index` values for all mapped organisers without saving them to the database, combines topic lists (retaining highest semantic similarity scores), and merges external dataset links.\n"
     "* **Provenance & Multi-CFP Reprocessing**: Every record tracks `created_at` and `processed_at` timestamps. Users can trigger an in-place **🔄 Rerun Process** (**Mild Force** or **Force** — with a choice to process each merged CFP separately and merge, or combine them into a single LLM call) directly from the **Read Call for Papers** tab, or upload/paste a missing CFP text for legacy records."
@@ -168,18 +168,19 @@ st.markdown(
     "* **Key Performance Metrics**: Tracks total indexed conferences, unique scholars, recurring conference series, and total committee/track roles assigned.\n"
     "* **Temporal & Series Distributions**: Visualises conference counts per year and highlights the most frequently indexed conference series.\n"
     "* **Organiser Demographics**: Ranks the most active conference organisers (with verification indicators) and charts the geographic distribution of organiser affiliations by country.\n"
-    "* **Topic & Linked Open Data Coverage**: Summarises the most common tracks/topics and reports matching coverage percentages across **DBLP**, **AIDA Dashboard**, and **ConfIDent**."
+    "* **Topic & Linked Open Data Coverage**: Summarises the most common tracks/topics and reports matching coverage percentages across **DBLP**, **AIDA Dashboard**, and **ConfIDent**.\n"
+    "* **Event Loading Frequency**: Visualises when events were added to COCI over time with selectable **Daily**, **Weekly** (default), **Monthly**, and **Yearly** granularities and **All time / Last month / Last 6 months / Last year** range filters."
 )
 
 st.write("")
 
 # Section 9
-st.subheader("9. System Status & API Monitoring", anchor="system-status-and-api-monitoring")
+st.subheader("9. System Status, Curation & Administration", anchor="system-status-and-api-monitoring")
 st.markdown(
-    "The **System Status** module (accessible from the Hub landing page or the top-right settings gear menu on any page) provides live health checks, version info, and quota visibility across COCI's infrastructure:\n\n"
-    "* **Build & Version Info**: Displays the deployed COCI version (read from the repository `VERSION` file, also shown in the left sidebar alongside live indexed event/organiser counts) together with the active Git commit hash and date.\n"
-    "* **Service Connectivity**: Verifies real-time availability and response latency for **MongoDB**, **OpenAlex API**, **LLM API** (OpenRouter / OpenAI), **PubPeer API**, and **Retraction Watch (Crossref API)**.\n"
-    "* **API Quotas & Credits**: Queries OpenAlex's `/rate-limit` endpoint to show your remaining daily budget and countdown until midnight UTC reset, and queries OpenRouter's `/key` and `/credits` endpoints to monitor remaining LLM spending credits."
+    "The floating top-right settings gear (`⚙️`) menu on every page provides quick access to COCI's operational and protected management views:\n\n"
+    "* **System Status (`/Status`)**: Public health dashboard displaying the deployed COCI version (from the repository `VERSION` file, also shown in the left sidebar alongside live indexed event/organiser counts), active Git commit hash/date, and real-time connectivity & latency for **MongoDB**, **OpenAlex API**, **LLM API** (OpenRouter / OpenAI), **PubPeer API**, and **Retraction Watch (Crossref API)**.\n"
+    "* **Curate (`/Curate`)** *(password-protected)*: Live-data curation panel for inspecting MongoDB records, safely deleting entries, and manually merging two events (**Database Inspector & Delete** and **Merge Two Events**).\n"
+    "* **Admin (`/Admin`)** *(password-protected)*: Infrastructure panel tracking **API Quotas & Credits** (OpenAlex daily budget and OpenRouter/OpenAI credit balances) and **Service Control** (process uptime, PID, and `systemd` restart)."
 )
 
 st.write("")
